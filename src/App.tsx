@@ -14,6 +14,7 @@ import { useAuth } from './lib/auth'
 import { AccountSheet, type AccountMode } from './components/AccountSheet'
 import { Toast } from './components/Toast'
 import { ChatPage } from './components/ChatPage'
+import { AboutPage } from './components/AboutPage'
 import { cleanCode, useUnread } from './lib/chat'
 
 const VIEW_KEY = 'streakly:view'
@@ -21,7 +22,7 @@ const VIEW_KEY = 'streakly:view'
 function loadView(): View {
   try {
     const v = localStorage.getItem(VIEW_KEY)
-    return v === 'week' || v === 'chat' ? v : 'today'
+    return v === 'week' || v === 'chat' || v === 'about' ? v : 'today'
   } catch {
     return 'today'
   }
@@ -140,7 +141,9 @@ export default function App() {
   const empty = habits.length === 0 && !loading
 
   const header =
-    view === 'chat'
+    view === 'about'
+      ? { eyebrow: 'About', title: 'Streakly', subtitle: 'Small daily wins, kept.', value: 0, celebrate: false }
+      : view === 'chat'
       ? {
           eyebrow: 'Messages',
           title: 'Chat',
@@ -185,12 +188,14 @@ export default function App() {
           <h1>{header.title}</h1>
           <p className="subtle" aria-live="polite">{header.subtitle}</p>
         </div>
-        {!empty && view !== 'chat' && <ProgressRing value={header.value} celebrate={header.celebrate} />}
+        {!empty && view !== 'chat' && view !== 'about' && <ProgressRing value={header.value} celebrate={header.celebrate} />}
       </section>
 
       <div className="view-stage">
         <div key={view} className={`view slide-${direction}`} id={`view-${view}`} role="tabpanel" aria-labelledby={`tab-${view}`}>
-          {view === 'chat' ? (
+          {view === 'about' ? (
+            <AboutPage />
+          ) : view === 'chat' ? (
             <ChatPage
               user={user}
               openCode={chatLink}
@@ -235,7 +240,7 @@ export default function App() {
         </div>
       </div>
 
-      {!empty && !loading && view !== 'chat' && (
+      {!empty && !loading && view !== 'chat' && view !== 'about' && (
       <div className="fab-bar">
         <button className="add-btn" onClick={() => setAdding(true)}>
           <span className="add-btn__icon" aria-hidden>

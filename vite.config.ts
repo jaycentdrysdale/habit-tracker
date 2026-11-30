@@ -2,6 +2,9 @@ import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { readFileSync } from 'node:fs'
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
 /**
  * Runs the API (server/router.ts) inside the Vite dev server, so `npm run dev`
@@ -44,6 +47,8 @@ export default defineConfig(({ mode }) => {
   process.env.STREAKLY_LOCAL = '1'
 
   return {
+    // Shown on the About page; bump "version" in package.json when you release.
+    define: { __APP_VERSION__: JSON.stringify(version) },
     plugins: [
       react(),
       localApi(),

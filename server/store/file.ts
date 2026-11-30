@@ -79,6 +79,19 @@ export function createFileStore(path = process.env.DEV_DB_PATH ?? resolve(proces
     setPassword: (userId, passwordHash) =>
       tx((db) => { const u = db.users.find((x) => x.id === userId); if (u) { u.passwordHash = passwordHash; u.failedLoginCount = 0; u.lockedUntil = null } }),
 
+    deleteUser: (userId) =>
+      tx((db) => {
+        const habitIds = new Set(db.habits.filter((h) => h.userId === userId).map((h) => h.id))
+        db.users = db.users.filter((u) => u.id !== userId)
+        db.habits = db.habits.filter((h) => h.userId !== userId)
+        db.completions = db.completions.filter((c) => !habitIds.has(c.habitId))
+        db.sessions = db.sessions.filter((s) => s.userId !== userId)
+        db.resets = db.resets.filter((r) => r.userId !== userId)
+        db.push = db.push.filter((p) => p.userId !== userId)
+        db.notices = db.notices.filter((n) => n.userId !== userId)
+        db.messages = db.messages.filter((m) => m.senderId !== userId && m.recipientId !== userId)
+      }),
+
     createSession: (tokenHash, userId, expiresAt) =>
       tx((db) => { db.sessions.push({ tokenHash: hex(tokenHash), userId, expiresAt: expiresAt.toISOString() }) }),
     getSessionUser: (tokenHash, extendTo) =>

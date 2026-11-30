@@ -1,11 +1,12 @@
 import type { CSSProperties, KeyboardEvent } from 'react'
 
-export type View = 'today' | 'week' | 'chat'
+export type View = 'today' | 'week' | 'chat' | 'about'
 
 export const TABS: { id: View; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: 'week', label: 'Week' },
   { id: 'chat', label: 'Chat' },
+  { id: 'about', label: 'About' },
 ]
 
 interface Props {

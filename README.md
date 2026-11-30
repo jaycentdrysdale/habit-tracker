@@ -8,6 +8,8 @@ Vercel serverless functions + SQL Server behind it.
 - **Push notifications:** when someone finishes all their habits for the day, everyone
   else who turned notifications on gets “🎉 Sam finished all their habits today!”
   (once per person per day; the person who finished isn't notified).
+- **About** tab with app information, privacy notes and the author.
+- **Delete account** from the account screen removes the account and all its data.
 - **Chat:** every account gets a 6-character chat code (letters A–Z except I, digits 2–9).
   Share it with people you choose; they enter it on the Chat tab to message you. Messages are
   up to 250 characters, stored in their own `Messages` table, and each one sends a push
@@ -72,7 +74,7 @@ servers don't have fixed ones. Either:
 "Allow Azure services and resources to access this server" does **not** cover Vercel.
 To run the app on your PC against Azure, also add your own IP ("Add your client IPv4 address").
 
-**Deleting a user:** `EXEC dbo.usp_DeleteUser @Email = N'someone@example.com';`
+**Deleting a user:** people can delete their own account in the app (account screen → *Delete account…*, confirmed with their password). As an admin: `EXEC dbo.usp_DeleteUser @Email = N'someone@example.com';`
 It removes their messages and then the account, which cascades to everything else they own.
 (A plain `DELETE FROM dbo.Users` fails for anyone with messages, because SQL Server won't
 cascade from two columns — sender and recipient — that point at the same table.)

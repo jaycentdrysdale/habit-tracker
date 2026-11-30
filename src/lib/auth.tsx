@@ -17,6 +17,8 @@ interface AuthValue {
   signOut(): Promise<void>
   forgotPassword(email: string): Promise<{ devResetLink?: string }>
   resetPassword(token: string, password: string): Promise<void>
+  /** Permanently deletes the account (needs the password again). */
+  deleteAccount(password: string): Promise<void>
 }
 
 const CACHE_KEY = 'streakly:user'
@@ -80,6 +82,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signOut() {
         await beforeSignOut?.().catch(() => undefined)
         await api('auth/logout', { body: {} }).catch(() => undefined)
+        try {
+          if (user) localStorage.removeItem(`streakly:habits:user:${user.id}`)
+        } catch {
+          /* ignore */
+        }
+        setUser(null)
+      },
+      async deleteAccount(password) {
+        // Check the password first so a typo doesn't switch notifications off.
+        await api('auth/delete', { body: { password } })
+        await beforeSignOut?.().catch(() => undefined) // the server already removed the subscription; this tidies the browser
         try {
           if (user) localStorage.removeItem(`streakly:habits:user:${user.id}`)
         } catch {

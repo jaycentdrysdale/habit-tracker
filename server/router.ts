@@ -14,6 +14,7 @@ const routes: [string, string, Handler][] = [
   ['POST', 'auth/logout', auth.logout],
   ['POST', 'auth/forgot', auth.forgotPassword],
   ['POST', 'auth/reset', auth.resetPassword],
+  ['POST', 'auth/delete', auth.deleteAccount],
 
   ['GET', 'habits', habits.list],
   ['POST', 'habits', habits.create],

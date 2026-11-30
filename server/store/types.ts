@@ -78,6 +78,8 @@ export interface Store {
   recordLoginFailure(userId: string, lockUntil: Date | null): Promise<void>
   clearLoginFailures(userId: string): Promise<void>
   setPassword(userId: string, passwordHash: string): Promise<void>
+  /** Deletes the user and everything they own: habits, completions, sessions, resets, push subscriptions, notices and messages. */
+  deleteUser(userId: string): Promise<void>
 
   // Sessions (token hashes only)
   createSession(tokenHash: Buffer, userId: string, expiresAt: Date, userAgent: string | null): Promise<void>

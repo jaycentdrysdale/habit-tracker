@@ -106,6 +106,22 @@ export async function me(req: Req, res: Res) {
   sendJson(res, 200, { user: user ? toPublic(user) : null })
 }
 
+/** Permanently deletes the signed-in account. Requires the password again. */
+export async function deleteAccount(req: Req, res: Res) {
+  const user = await requireUser(req)
+  const body = await readJson(req)
+  const store = getStore()
+  if (user.lockedUntil && user.lockedUntil > new Date())
+    throw new HttpError(429, 'Too many wrong passwords. Try again in a few minutes.')
+  if (!(await verifyPassword(typeof body.password === 'string' ? body.password : '', user.passwordHash))) {
+    const lock = user.failedLoginCount + 1 >= MAX_FAILED_LOGINS ? minutes(LOCK_MINUTES) : null
+    await store.recordLoginFailure(user.id, lock)
+    throw new HttpError(401, 'That password isn’t right.')
+  }
+  await store.deleteUser(user.id)
+  sendJson(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, null) })
+}
+
 export async function forgotPassword(req: Req, res: Res) {
   const body = await readJson(req)
   const e = email(body.email)

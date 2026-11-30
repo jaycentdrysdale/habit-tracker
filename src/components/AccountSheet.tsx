@@ -4,7 +4,7 @@ import { clearLocalHabits, readLocalHabits } from '../lib/useHabits'
 import { disablePush, enablePush, isPushEnabled, pushSupport } from '../lib/push'
 import { useDialog } from '../lib/useDialog'
 
-export type AccountMode = 'signin' | 'signup' | 'forgot' | 'reset' | 'account'
+export type AccountMode = 'signin' | 'signup' | 'forgot' | 'reset' | 'account' | 'delete'
 
 interface Props {
   initialMode: AccountMode
@@ -25,6 +25,7 @@ export function AccountSheet({ initialMode, resetToken, onClose, onToast }: Prop
     forgot: 'Reset your password',
     reset: 'Choose a new password',
     account: 'Your account',
+    delete: 'Delete your account',
   }
 
   return (
@@ -43,7 +44,13 @@ export function AccountSheet({ initialMode, resetToken, onClose, onToast }: Prop
         {mode === 'signup' && <SignUp onMode={setMode} onDone={(n) => { onToast(n ? `Account created — ${n} habit${n === 1 ? '' : 's'} moved in.` : 'Account created. Welcome!'); onClose() }} />}
         {mode === 'forgot' && <Forgot onMode={setMode} />}
         {mode === 'reset' && <Reset token={resetToken ?? ''} onMode={setMode} onDone={() => { onToast('Password updated. You’re signed in.'); onClose() }} />}
-        {mode === 'account' && <Account onClose={onClose} onToast={onToast} />}
+        {mode === 'account' && <Account onClose={onClose} onToast={onToast} onDelete={() => setMode('delete')} />}
+        {mode === 'delete' && (
+          <DeleteAccount
+            onCancel={() => setMode('account')}
+            onDone={() => { onToast('Your account and all of its data have been deleted.'); onClose() }}
+          />
+        )}
       </div>
     </div>
   )
@@ -242,7 +249,37 @@ function Reset({ token, onMode, onDone }: { token: string; onMode: (m: AccountMo
   )
 }
 
-function Account({ onClose, onToast }: { onClose: () => void; onToast: (m: string) => void }) {
+function DeleteAccount({ onCancel, onDone }: { onCancel: () => void; onDone: () => void }) {
+  const { user, deleteAccount } = useAuth()
+  const [password, setPassword] = useState('')
+  const { busy, error, run } = useSubmit()
+  if (!user) return null
+
+  return (
+    <form onSubmit={run(async () => { await deleteAccount(password); onDone() })}>
+      <div className="danger-box" role="note">
+        <p><strong>This can’t be undone.</strong> Deleting {user.email} permanently removes:</p>
+        <ul>
+          <li>your habits and their whole history</li>
+          <li>all your chat messages, sent and received</li>
+          <li>your chat code and notifications on every device</li>
+        </ul>
+        <p>People you’ve chatted with will no longer see your conversations.</p>
+      </div>
+      <Field label="Enter your password to confirm" type="password" value={password} onChange={setPassword}
+        autoComplete="current-password" maxLength={200} />
+      <FormError error={error} />
+      <div className="sheet__actions">
+        <button type="button" className="btn-ghost" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="btn-danger btn-danger--solid" disabled={busy || !password} aria-busy={busy}>
+          {busy ? <><span className="spinner" aria-hidden /> Deleting…</> : 'Delete my account'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function Account({ onClose, onToast, onDelete }: { onClose: () => void; onToast: (m: string) => void; onDelete: () => void }) {
   const { user, signOut } = useAuth()
   const support = pushSupport()
   const [enabled, setEnabled] = useState<boolean | null>(null)
@@ -332,6 +369,9 @@ function Account({ onClose, onToast }: { onClose: () => void; onToast: (m: strin
         >
           Sign out
         </button>
+      </div>
+      <div className="sheet__links">
+        <button type="button" className="link-btn link-btn--danger" onClick={onDelete}>Delete account…</button>
       </div>
     </div>
   )

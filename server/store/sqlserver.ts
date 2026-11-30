@@ -112,6 +112,20 @@ export function createSqlServerStore(connectionString: string): Store {
           WHERE UserId = @id;`)
     },
 
+    async deleteUser(userId) {
+      await (await req())
+        .input('id', sql.UniqueIdentifier, userId)
+        .query(`
+          SET XACT_ABORT ON;
+          BEGIN TRANSACTION;
+              -- Messages first: they point at two users, so they can't cascade (see db/003-chat.sql).
+              DELETE FROM dbo.Messages WHERE SenderId = @id OR RecipientId = @id;
+              -- Cascades to habits, completions, sessions, password resets,
+              -- push subscriptions and daily notices.
+              DELETE FROM dbo.Users WHERE UserId = @id;
+          COMMIT;`)
+    },
+
     async createSession(tokenHash, userId, expiresAt, userAgent) {
       await (await req())
         .input('t', sql.VarBinary(32), tokenHash)
