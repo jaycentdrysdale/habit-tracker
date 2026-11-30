@@ -4,3 +4,9 @@ dist
 .DS_Store
 habittracker.tgz
 *.tsbuildinfo
+# Secrets and local data — never commit these
+.env
+.env.*
+!.env.example
+.data
+.vercel

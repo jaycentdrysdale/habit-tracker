@@ -1,0 +1,338 @@
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useAuth } from '../lib/auth'
+import { clearLocalHabits, readLocalHabits } from '../lib/useHabits'
+import { disablePush, enablePush, isPushEnabled, pushSupport } from '../lib/push'
+import { useDialog } from '../lib/useDialog'
+
+export type AccountMode = 'signin' | 'signup' | 'forgot' | 'reset' | 'account'
+
+interface Props {
+  initialMode: AccountMode
+  resetToken?: string | null
+  onClose: () => void
+  onToast: (message: string) => void
+}
+
+export function AccountSheet({ initialMode, resetToken, onClose, onToast }: Props) {
+  const { user } = useAuth()
+  const [mode, setMode] = useState<AccountMode>(user && initialMode !== 'reset' ? 'account' : initialMode)
+  const { ref, onKeyDown } = useDialog<HTMLDivElement>(onClose)
+  const titleId = useId()
+
+  const titles: Record<AccountMode, string> = {
+    signin: 'Welcome back',
+    signup: 'Create your account',
+    forgot: 'Reset your password',
+    reset: 'Choose a new password',
+    account: 'Your account',
+  }
+
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div
+        ref={ref}
+        className="sheet sheet--account"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={onKeyDown}
+      >
+        <h2 id={titleId}>{titles[mode]}</h2>
+        {mode === 'signin' && <SignIn onMode={setMode} onDone={() => { onToast('Signed in. Your habits are synced.'); onClose() }} />}
+        {mode === 'signup' && <SignUp onMode={setMode} onDone={(n) => { onToast(n ? `Account created — ${n} habit${n === 1 ? '' : 's'} moved in.` : 'Account created. Welcome!'); onClose() }} />}
+        {mode === 'forgot' && <Forgot onMode={setMode} />}
+        {mode === 'reset' && <Reset token={resetToken ?? ''} onMode={setMode} onDone={() => { onToast('Password updated. You’re signed in.'); onClose() }} />}
+        {mode === 'account' && <Account onClose={onClose} onToast={onToast} />}
+      </div>
+    </div>
+  )
+}
+
+/* ---------------- Pieces ---------------- */
+
+function Field(props: {
+  label: string
+  type: string
+  value: string
+  onChange: (v: string) => void
+  autoComplete: string
+  hint?: string
+  minLength?: number
+  maxLength?: number
+}) {
+  const id = useId()
+  return (
+    <div className="field">
+      <label htmlFor={id}>{props.label}</label>
+      <input
+        id={id}
+        type={props.type}
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+        autoComplete={props.autoComplete}
+        minLength={props.minLength}
+        maxLength={props.maxLength}
+        aria-describedby={props.hint ? id + '-hint' : undefined}
+        required
+        spellCheck={false}
+        autoCapitalize={props.type === 'email' ? 'none' : undefined}
+      />
+      {props.hint && (
+        <p id={id + '-hint'} className="field__hint">
+          {props.hint}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function useSubmit() {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const run = (fn: () => Promise<void>) => async (e: FormEvent) => {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      await fn()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { busy, error, run }
+}
+
+const FormError = ({ error }: { error: string | null }) =>
+  error ? (
+    <p className="form-error" role="alert">
+      {error}
+    </p>
+  ) : null
+
+function Submit({ busy, children, busyText }: { busy: boolean; children: ReactNode; busyText: string }) {
+  return (
+    <button type="submit" className="btn-primary btn-block" disabled={busy} aria-busy={busy}>
+      {busy ? (
+        <>
+          <span className="spinner" aria-hidden /> {busyText}
+        </>
+      ) : (
+        children
+      )}
+    </button>
+  )
+}
+
+/* ---------------- Modes ---------------- */
+
+function SignIn({ onMode, onDone }: { onMode: (m: AccountMode) => void; onDone: () => void }) {
+  const { signIn } = useAuth()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const { busy, error, run } = useSubmit()
+
+  return (
+    <form onSubmit={run(async () => { await signIn(email, password); onDone() })} noValidate={false}>
+      <p className="sheet__lead">Sign in to sync your habits and cheer on friends.</p>
+      <Field label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" maxLength={256} />
+      <Field label="Password" type="password" value={password} onChange={setPassword} autoComplete="current-password" maxLength={200} />
+      <FormError error={error} />
+      <Submit busy={busy} busyText="Signing in…">Sign in</Submit>
+      <div className="sheet__links">
+        <button type="button" className="link-btn" onClick={() => onMode('forgot')}>Forgot password?</button>
+        <button type="button" className="link-btn" onClick={() => onMode('signup')}>Create an account</button>
+      </div>
+    </form>
+  )
+}
+
+function SignUp({ onMode, onDone }: { onMode: (m: AccountMode) => void; onDone: (imported: number) => void }) {
+  const { signUp } = useAuth()
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const { busy, error, run } = useSubmit()
+  const local = readLocalHabits()
+
+  return (
+    <form
+      onSubmit={run(async () => {
+        const { imported } = await signUp({ email, password, displayName: name, habits: local })
+        if (imported) clearLocalHabits() // they live in the account now
+        onDone(imported)
+      })}
+    >
+      <p className="sheet__lead">
+        {local.length
+          ? `Your ${local.length} habit${local.length === 1 ? '' : 's'} on this device will move into your account.`
+          : 'Sync across devices and get a nudge when friends finish their day.'}
+      </p>
+      <Field label="Your name" type="text" value={name} onChange={setName} autoComplete="name" maxLength={40}
+        hint="Shown to others when you finish your day." />
+      <Field label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" maxLength={256} />
+      <Field label="Password" type="password" value={password} onChange={setPassword} autoComplete="new-password"
+        minLength={8} maxLength={200} hint="At least 8 characters." />
+      <FormError error={error} />
+      <Submit busy={busy} busyText="Creating account…">Create account</Submit>
+      <div className="sheet__links">
+        <span className="muted">Already have an account?</span>
+        <button type="button" className="link-btn" onClick={() => onMode('signin')}>Sign in</button>
+      </div>
+    </form>
+  )
+}
+
+function Forgot({ onMode }: { onMode: (m: AccountMode) => void }) {
+  const { forgotPassword } = useAuth()
+  const [email, setEmail] = useState('')
+  const [sent, setSent] = useState(false)
+  const [devLink, setDevLink] = useState<string | undefined>()
+  const { busy, error, run } = useSubmit()
+
+  if (sent)
+    return (
+      <div>
+        <p className="sheet__lead" role="status">
+          If there’s an account for <strong>{email}</strong>, a reset link is on its way. It works once, for 1 hour.
+        </p>
+        {devLink && (
+          <p className="notice">
+            Development mode (no email service set up): <a href={devLink}>open the reset link</a>.
+          </p>
+        )}
+        <button type="button" className="btn-primary btn-block" onClick={() => onMode('signin')}>Back to sign in</button>
+      </div>
+    )
+
+  return (
+    <form onSubmit={run(async () => { const r = await forgotPassword(email); setDevLink(r.devResetLink); setSent(true) })}>
+      <p className="sheet__lead">Enter your email and we’ll send you a link to choose a new password.</p>
+      <Field label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" maxLength={256} />
+      <FormError error={error} />
+      <Submit busy={busy} busyText="Sending…">Send reset link</Submit>
+      <div className="sheet__links">
+        <button type="button" className="link-btn" onClick={() => onMode('signin')}>Back to sign in</button>
+      </div>
+    </form>
+  )
+}
+
+function Reset({ token, onMode, onDone }: { token: string; onMode: (m: AccountMode) => void; onDone: () => void }) {
+  const { resetPassword } = useAuth()
+  const [password, setPassword] = useState('')
+  const { busy, error, run } = useSubmit()
+
+  return (
+    <form onSubmit={run(async () => { await resetPassword(token, password); onDone() })}>
+      <p className="sheet__lead">Pick a new password. You’ll be signed out on your other devices.</p>
+      <Field label="New password" type="password" value={password} onChange={setPassword} autoComplete="new-password"
+        minLength={8} maxLength={200} hint="At least 8 characters." />
+      <FormError error={error} />
+      <Submit busy={busy} busyText="Saving…">Save password</Submit>
+      {error && (
+        <div className="sheet__links">
+          <button type="button" className="link-btn" onClick={() => onMode('forgot')}>Request a new link</button>
+        </div>
+      )}
+    </form>
+  )
+}
+
+function Account({ onClose, onToast }: { onClose: () => void; onToast: (m: string) => void }) {
+  const { user, signOut } = useAuth()
+  const support = pushSupport()
+  const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const switchId = useId()
+
+  useEffect(() => {
+    let live = true
+    isPushEnabled().then((v) => live && setEnabled(v)).catch(() => live && setEnabled(false))
+    return () => { live = false }
+  }, [])
+
+  const togglePush = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      if (enabled) {
+        await disablePush()
+        setEnabled(false)
+      } else {
+        await enablePush()
+        setEnabled(true)
+        onToast('Notifications on. You’ll hear about new messages and friends’ wins.')
+      }
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!user) return null
+  return (
+    <div>
+      <div className="profile">
+        <span className="avatar avatar--lg" aria-hidden>{user.displayName.slice(0, 1).toUpperCase()}</span>
+        <div>
+          <p className="profile__name">{user.displayName}</p>
+          <p className="profile__email">{user.email}</p>
+        </div>
+      </div>
+
+      <section className="settings-group" aria-labelledby={switchId + '-label'}>
+        <div className="setting">
+          <div>
+            <p id={switchId + '-label'} className="setting__title">Notifications</p>
+            <p className="setting__desc">New messages, and when someone finishes all their habits for the day.</p>
+          </div>
+          {support === 'supported' && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!!enabled}
+              aria-labelledby={switchId + '-label'}
+              className="switch"
+              disabled={busy || enabled === null}
+              onClick={togglePush}
+            >
+              <span className="switch__knob" />
+            </button>
+          )}
+        </div>
+        {support === 'ios-needs-install' && (
+          <p className="notice">
+            On iPhone, notifications work once Streakly is on your Home Screen: tap <strong>Share</strong>, then{' '}
+            <strong>Add to Home Screen</strong>, and open it from there.
+          </p>
+        )}
+        {support === 'unsupported' && <p className="notice">This browser can’t receive notifications.</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <p className="setting__fine">
+          When <em>you</em> finish your day, everyone who turned this on sees “{user.displayName} finished all their habits today!”
+        </p>
+      </section>
+
+      <div className="sheet__actions">
+        <button type="button" className="btn-ghost" onClick={onClose}>Done</button>
+        <button
+          type="button"
+          className="btn-danger"
+          onClick={async () => {
+            await signOut()
+            onToast('Signed out.')
+            onClose()
+          }}
+        >
+          Sign out
+        </button>
+      </div>
+    </div>
+  )
+}

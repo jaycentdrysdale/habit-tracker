@@ -1,32 +1,89 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useHabits } from './lib/useHabits'
 import { toKey, todayKey, weekDays } from './lib/dates'
 import { ProgressRing } from './components/ProgressRing'
 import { HabitCard } from './components/HabitCard'
 import { WeekGrid } from './components/WeekGrid'
 import { AddHabitSheet } from './components/AddHabitSheet'
-import { ViewTabs, type View } from './components/ViewTabs'
+import { TABS, ViewTabs, type View } from './components/ViewTabs'
 import { EmptyState } from './components/EmptyState'
 import { AppHeader } from './components/AppHeader'
 import { TopProgress } from './components/TopProgress'
 import { greeting } from './lib/messages'
+import { useAuth } from './lib/auth'
+import { AccountSheet, type AccountMode } from './components/AccountSheet'
+import { Toast } from './components/Toast'
+import { ChatPage } from './components/ChatPage'
+import { cleanCode, useUnread } from './lib/chat'
 
 const VIEW_KEY = 'streakly:view'
 
 function loadView(): View {
   try {
-    return localStorage.getItem(VIEW_KEY) === 'week' ? 'week' : 'today'
+    const v = localStorage.getItem(VIEW_KEY)
+    return v === 'week' || v === 'chat' ? v : 'today'
   } catch {
     return 'today'
   }
 }
 
 export default function App() {
-  const { habits, addHabit, toggle, removeHabit } = useHabits()
+  const { user } = useAuth()
+  const { habits, loading, error, clearError, addHabit, toggle, removeHabit } = useHabits(user)
   const [adding, setAdding] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const dismissToast = useCallback(() => setToast(null), [])
+
+  // Password-reset links arrive as /?reset=<token>; open the reset form and tidy the URL.
+  const [resetToken] = useState(() => new URLSearchParams(location.search).get('reset'))
+  const [account, setAccount] = useState<AccountMode | null>(resetToken ? 'reset' : null)
+  useEffect(() => {
+    if (resetToken) history.replaceState(null, '', location.pathname)
+  }, [resetToken])
+
+  // Chat: unread badge + a toast when a new message arrives (unless that conversation is open).
+  const unread = useUnread(user)
+  const [openThread, setOpenThread] = useState<string | null>(null)
+  // Notifications link to /?chat=<code>; also used when the app is already open (see push-sw.js).
+  const [chatLink, setChatLink] = useState<string | null>(() => {
+    const c = new URLSearchParams(location.search).get('chat')
+    return c ? cleanCode(c) : null
+  })
+  // The newest unread message when the app (or account) loaded is the baseline:
+  // only messages that arrive after it get a toast.
+  const baseline = useRef<number | null>(null)
+  useEffect(() => {
+    baseline.current = null
+  }, [user?.id])
+  useEffect(() => {
+    if (!unread.loaded) return
+    const latestId = unread.latest?.id ?? 0
+    if (baseline.current === null) {
+      baseline.current = latestId
+      return
+    }
+    if (unread.latest && latestId > baseline.current) {
+      baseline.current = latestId
+      if (openThread !== unread.latest.code) setToast(`💬 ${unread.latest.displayName}: ${unread.latest.body}`)
+    }
+  }, [unread.loaded, unread.latest, openThread])
+
+  // Save failures surface as a toast.
+  useEffect(() => {
+    if (error) {
+      setToast(error)
+      clearError()
+    }
+  }, [error, clearError])
+
+  const onToggle = async (id: string, day?: string) => {
+    const r = await toggle(id, day)
+    if (r?.notified) setToast(`🎉 Day complete! ${r.notified} friend${r.notified === 1 ? '' : 's'} got the news.`)
+    else if (r?.notified === 0) setToast('🎉 Day complete! No friends have notifications on yet.')
+  }
   const [progressRun, setProgressRun] = useState(0)
   const showProgress = () => setProgressRun((n) => n + 1)
-  const [view, setView] = useState<View>(loadView)
+  const [view, setView] = useState<View>(() => (chatLink ? 'chat' : loadView()))
   // Which way the content slides: forward (Today → Week) or back.
   const [direction, setDirection] = useState<'forward' | 'back' | 'none'>('none')
 
@@ -38,12 +95,35 @@ export default function App() {
     }
   }, [view])
 
-  const changeView = (next: View) => {
-    if (next === view) return
-    setDirection(next === 'week' ? 'forward' : 'back')
-    setView(next)
-    showProgress()
-  }
+  const changeView = useCallback(
+    (next: View) => {
+      if (next === view) return
+      const order = (v: View) => TABS.findIndex((t) => t.id === v)
+      setDirection(order(next) > order(view) ? 'forward' : 'back')
+      setView(next)
+      showProgress()
+    },
+    [view],
+  )
+
+  useEffect(() => {
+    if (chatLink) history.replaceState(null, '', location.pathname)
+  }, [chatLink])
+  // Tapping a message notification while the app is already open.
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.type !== 'open-url' || typeof e.data.url !== 'string') return
+      const code = new URL(e.data.url, location.origin).searchParams.get('chat')
+      if (code) {
+        setChatLink(cleanCode(code))
+        changeView('chat')
+      }
+    }
+    navigator.serviceWorker?.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage)
+  }, [changeView])
+  const onChatOpened = useCallback(() => setChatLink(null), [])
+  const onThread = useCallback((code: string | null) => setOpenThread(code), [])
 
   // ---- Today stats
   const today = todayKey()
@@ -57,10 +137,22 @@ export default function App() {
   const weekPossible = habits.length * elapsed.length
 
   const fmt = (d: Date, opts: Intl.DateTimeFormatOptions) => d.toLocaleDateString(undefined, opts)
-  const empty = habits.length === 0
+  const empty = habits.length === 0 && !loading
 
   const header =
-    view === 'today'
+    view === 'chat'
+      ? {
+          eyebrow: 'Messages',
+          title: 'Chat',
+          subtitle: !user
+            ? 'Message friends who share their code with you.'
+            : unread.count
+              ? `${unread.count} unread message${unread.count === 1 ? '' : 's'}`
+              : 'Message friends with their chat code.',
+          value: 0,
+          celebrate: false,
+        }
+      : view === 'today'
       ? {
           eyebrow: greeting(),
           title: empty ? 'Welcome 👋' : allDone ? 'All done. Nice work.' : 'Today',
@@ -81,22 +173,46 @@ export default function App() {
       <div className="glow" aria-hidden />
       <TopProgress run={progressRun} />
 
-      <AppHeader />
+      <Toast message={toast} onDone={dismissToast} />
 
-      <ViewTabs value={view} onChange={changeView} />
+      <AppHeader user={user} onAccount={() => setAccount(user ? 'account' : 'signin')} />
 
-      <section className="hero">
+      <ViewTabs value={view} onChange={changeView} badges={{ chat: unread.count }} />
+
+      <section className={`hero ${view === 'chat' && openThread ? 'hero--hidden' : ''}`}>
         <div key={view} className={`hero__text slide-${direction}`}>
           <p className="eyebrow">{header.eyebrow}</p>
           <h1>{header.title}</h1>
           <p className="subtle" aria-live="polite">{header.subtitle}</p>
         </div>
-        {!empty && <ProgressRing value={header.value} celebrate={header.celebrate} />}
+        {!empty && view !== 'chat' && <ProgressRing value={header.value} celebrate={header.celebrate} />}
       </section>
 
       <div className="view-stage">
         <div key={view} className={`view slide-${direction}`} id={`view-${view}`} role="tabpanel" aria-labelledby={`tab-${view}`}>
-          {empty ? (
+          {view === 'chat' ? (
+            <ChatPage
+              user={user}
+              openCode={chatLink}
+              onOpened={onChatOpened}
+              onSignIn={() => setAccount('signin')}
+              onToast={setToast}
+              onThread={onThread}
+              onRead={unread.refresh}
+            />
+          ) : loading ? (
+            <section className="habit-list" aria-label="Loading your habits" aria-busy="true">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="habit habit--skeleton" aria-hidden>
+                  <span className="habit__emoji" />
+                  <div className="habit__body">
+                    <span className="sk-line" />
+                    <span className="sk-line sk-line--short" />
+                  </div>
+                </div>
+              ))}
+            </section>
+          ) : empty ? (
             <EmptyState
               variant={view}
               onAdd={() => setAdding(true)}
@@ -108,18 +224,18 @@ export default function App() {
           ) : view === 'today' ? (
             <section className="habit-list" aria-label="Today's habits">
               {habits.map((h, i) => (
-                <HabitCard key={h.id} index={i} habit={h} onToggle={() => toggle(h.id)} onRemove={() => removeHabit(h.id)} />
+                <HabitCard key={h.id} index={i} habit={h} onToggle={() => void onToggle(h.id)} onRemove={() => removeHabit(h.id)} />
               ))}
             </section>
           ) : (
             <section className="panel">
-              <WeekGrid habits={habits} onToggle={toggle} />
+              <WeekGrid habits={habits} onToggle={(id, day) => void onToggle(id, day)} />
             </section>
           )}
         </div>
       </div>
 
-      {!empty && (
+      {!empty && !loading && view !== 'chat' && (
       <div className="fab-bar">
         <button className="add-btn" onClick={() => setAdding(true)}>
           <span className="add-btn__icon" aria-hidden>
@@ -140,6 +256,15 @@ export default function App() {
             setAdding(false)
             showProgress()
           }}
+        />
+      )}
+
+      {account && (
+        <AccountSheet
+          initialMode={account}
+          resetToken={resetToken}
+          onClose={() => setAccount(null)}
+          onToast={setToast}
         />
       )}
     </main>

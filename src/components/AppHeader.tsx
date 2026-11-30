@@ -1,10 +1,17 @@
 import { messageFor } from '../lib/messages'
+import type { User } from '../lib/auth'
 
 export const APP_NAME = 'Streakly'
 
-export function AppHeader() {
+interface Props {
+  user: User | null
+  onAccount: () => void
+}
+
+export function AppHeader({ user, onAccount }: Props) {
   const now = new Date()
-  const date = now.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
+  const longDate = now.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
+  const shortDate = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 
   return (
     <header className="topbar">
@@ -17,9 +24,32 @@ export function AppHeader() {
           </span>
           <span className="brand__name">{APP_NAME}</span>
         </div>
-        <time className="topbar__date" dateTime={now.toISOString().slice(0, 10)}>
-          {date}
-        </time>
+        <div className="topbar__end">
+          <time className="topbar__date" dateTime={now.toISOString().slice(0, 10)}>
+            <span className="date-long">{longDate}</span>
+            <span className="date-short" aria-hidden>
+              {shortDate}
+            </span>
+          </time>
+          <button
+            type="button"
+            className={`account-btn ${user ? 'account-btn--in' : ''}`}
+            onClick={onAccount}
+            aria-label={user ? `Account: ${user.displayName}` : 'Sign in'}
+            title={user ? user.displayName : 'Sign in'}
+          >
+            {user ? (
+              <span className="avatar" aria-hidden>
+                {user.displayName.slice(0, 1).toUpperCase()}
+              </span>
+            ) : (
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <circle cx="12" cy="8.5" r="3.6" />
+                <path d="M5 19.5c1.3-3.4 4-5 7-5s5.7 1.6 7 5" />
+              </svg>
+            )}
+          </button>
+        </div>
       </div>
       <p className="topbar__quote">{messageFor(now)}</p>
     </header>
