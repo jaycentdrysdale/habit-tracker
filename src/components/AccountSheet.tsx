@@ -3,6 +3,7 @@ import { useAuth } from '../lib/auth'
 import { clearLocalHabits, readLocalHabits } from '../lib/useHabits'
 import { disablePush, enablePush, isPushEnabled, pushSupport } from '../lib/push'
 import { useDialog } from '../lib/useDialog'
+import { useTheme, type Theme } from '../lib/theme'
 
 export type AccountMode = 'signin' | 'signup' | 'forgot' | 'reset' | 'account' | 'delete'
 
@@ -356,6 +357,8 @@ function Account({ onClose, onToast, onDelete }: { onClose: () => void; onToast:
         </p>
       </section>
 
+      <ThemePicker />
+
       <div className="sheet__actions">
         <button type="button" className="btn-ghost" onClick={onClose}>Done</button>
         <button
@@ -374,5 +377,52 @@ function Account({ onClose, onToast, onDelete }: { onClose: () => void; onToast:
         <button type="button" className="link-btn link-btn--danger" onClick={onDelete}>Delete account…</button>
       </div>
     </div>
+  )
+}
+
+const THEMES: { value: Theme; label: string; icon: ReactNode }[] = [
+  {
+    value: 'system',
+    label: 'System',
+    icon: <path d="M4 5h16v11H4zM9 20h6M12 16v4" />,
+  },
+  {
+    value: 'light',
+    label: 'Light',
+    icon: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />,
+  },
+  {
+    value: 'dark',
+    label: 'Dark',
+    icon: <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />,
+  },
+]
+
+/** Light / dark / follow the device. Saved on this device (works signed in or out). */
+function ThemePicker() {
+  const [theme, setTheme] = useTheme()
+  const id = useId()
+  return (
+    <section className="settings-group">
+      <p id={id} className="setting__title">Appearance</p>
+      <p id={id + '-desc'} className="setting__desc">“System” matches your phone’s light or dark mode.</p>
+      <div className="segmented" role="radiogroup" aria-labelledby={id} aria-describedby={id + '-desc'}>
+        {THEMES.map((t) => (
+          <label key={t.value} className="segmented__option">
+            <input
+              type="radio"
+              name={id + '-theme'}
+              value={t.value}
+              checked={theme === t.value}
+              onChange={() => setTheme(t.value)}
+            />
+            <span className="segmented__face">
+              <svg viewBox="0 0 24 24" aria-hidden>{t.icon}</svg>
+              {t.label}
+            </span>
+          </label>
+        ))}
+      </div>
+    </section>
   )
 }

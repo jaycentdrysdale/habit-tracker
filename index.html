@@ -12,18 +12,32 @@
     <meta name="apple-mobile-web-app-title" content="Streakly" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      // Apply the theme chosen on the account screen before anything paints (see src/lib/theme.ts).
+      try {
+        var t = localStorage.getItem('streakly:theme')
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.dataset.theme = t
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+            m.content = t === 'dark' ? '#1c150f' : '#fbf2e6'
+          })
+        }
+      } catch (e) {}
+    </script>
     <title>Streakly</title>
     <meta name="description" content="A calm, simple habit tracker. Tick off your daily habits, keep your streaks going and see your week at a glance." />
     <style>
       /* Boot screen: shown until the app and its fonts are ready (inlined so it paints instantly) */
       html, body { margin: 0; background: #f8efe3; }
-      @media (prefers-color-scheme: dark) { html, body { background: #17120e; } }
+      @media (prefers-color-scheme: dark) { html:not([data-theme='light']), html:not([data-theme='light']) body { background: #17120e; } }
+      html[data-theme='dark'], html[data-theme='dark'] body { background: #17120e; }
       .boot {
         position: fixed; inset: 0;
         display: grid; place-content: center; justify-items: center; gap: 14px;
         font: 600 15px/1 system-ui, sans-serif; color: #6d5f50;
       }
-      @media (prefers-color-scheme: dark) { .boot { color: #b5a593; } }
+      @media (prefers-color-scheme: dark) { html:not([data-theme='light']) .boot { color: #b5a593; } }
+      html[data-theme='dark'] .boot { color: #b5a593; }
       .boot__mark {
         width: 52px; height: 52px; border-radius: 16px;
         display: grid; place-items: center;
