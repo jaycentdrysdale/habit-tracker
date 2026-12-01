@@ -60,7 +60,7 @@ export default defineConfig(({ mode }) => {
         injectRegister: 'script-defer',
         manifest: false, // we ship our own public/manifest.webmanifest
         workbox: {
-          globPatterns: ['**/*.{html,js,css,woff2,png,svg,webmanifest}'],
+          globPatterns: ['**/*.{html,js,css,woff2,png,svg,jpg,webp,webmanifest}'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//], // never answer API calls with the cached page
           cleanupOutdatedCaches: true,

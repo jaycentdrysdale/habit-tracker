@@ -48,7 +48,10 @@ export function AboutPage() {
       <section className="chat-card about-card about-author" aria-labelledby="about-author">
         <h2 id="about-author">About the author</h2>
         <div className="about-author__row">
-          <span className="avatar avatar--lg" aria-hidden>J</span>
+          <picture>
+            <source srcSet="/author.webp" type="image/webp" />
+            <img className="about-photo" src="/author.jpg" alt="Jaycent Drysdale" width={80} height={80} loading="lazy" decoding="async" />
+          </picture>
           <p>
             Streakly was created by <strong>Jaycent Drysdale</strong>, a software developer based in Cumming, GA.
           </p>

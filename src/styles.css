@@ -1449,4 +1449,14 @@ button {
 .danger-box strong { color: var(--danger-text); }
 .btn-danger--solid { background: #b42318; color: #fff; display: inline-flex; align-items: center; gap: 8px; } /* white on #b42318: 6.5:1 */
 .btn-danger--solid:disabled { opacity: 0.4; }
-.about-author__row .avatar { flex-shrink: 0; }
+.about-photo {
+  display: block;
+  width: 80px; height: 80px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--line);
+  box-shadow: 0 0 0 3px var(--surface-hi), 0 0 0 5px color-mix(in srgb, var(--brand) 55%, transparent), 0 10px 22px -10px rgba(80, 40, 10, 0.45);
+}
+.about-author__row { gap: 18px; }
+@media (max-width: 380px) { .about-photo { width: 68px; height: 68px; } }
