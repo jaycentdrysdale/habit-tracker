@@ -1,0 +1,3 @@
+habittracker.database.windows.net
+
+svc_habittracker | msR4qVLG+diJiu_k7-.gDS!L

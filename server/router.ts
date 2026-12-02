@@ -2,6 +2,7 @@ import * as auth from './auth.js'
 import * as chat from './chat.js'
 import * as habits from './habits.js'
 import { HttpError, assertSameOrigin, sendJson, type Req, type Res } from './http.js'
+import * as photos from './photos.js'
 import * as push from './push.js'
 
 type Handler = (req: Req, res: Res, params: Record<string, string>) => Promise<void>
@@ -15,6 +16,10 @@ const routes: [string, string, Handler][] = [
   ['POST', 'auth/forgot', auth.forgotPassword],
   ['POST', 'auth/reset', auth.resetPassword],
   ['POST', 'auth/delete', auth.deleteAccount],
+
+  ['POST', 'photos/me', photos.upload],
+  ['DELETE', 'photos/me', photos.remove],
+  ['GET', 'photos/:who', photos.get],
 
   ['GET', 'habits', habits.list],
   ['POST', 'habits', habits.create],

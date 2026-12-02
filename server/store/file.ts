@@ -6,10 +6,10 @@
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import type { ChatPartner, ConversationRow, HabitDto, MessageRow, PushSub, Store, User } from './types.js'
+import type { ChatPartner, ConversationRow, HabitDto, MessageRow, Photo, PushSub, Store, User } from './types.js'
 
 interface Db {
-  users: (Omit<User, 'lockedUntil'> & { lockedUntil: string | null; chatCode?: string | null })[]
+  users: (Omit<User, 'lockedUntil' | 'photoVersion'> & { lockedUntil: string | null; chatCode?: string | null; photoVersion?: string | null })[]
   sessions: { tokenHash: string; userId: string; expiresAt: string }[]
   resets: { tokenHash: string; userId: string; expiresAt: string; usedAt: string | null }[]
   habits: { id: string; userId: string; name: string; emoji: string; color: string; createdOn: string; sortOrder: number; archivedAt: string | null }[]
@@ -19,9 +19,10 @@ interface Db {
   nextPushId: number
   messages: { id: number; senderId: string; recipientId: string; body: string; createdAt: string; readAt: string | null }[]
   nextMessageId: number
+  photos: { userId: string; contentType: Photo['contentType']; data: string; version: string }[]
 }
 
-const empty = (): Db => ({ users: [], sessions: [], resets: [], habits: [], completions: [], notices: [], push: [], nextPushId: 1, messages: [], nextMessageId: 1 })
+const empty = (): Db => ({ users: [], sessions: [], resets: [], habits: [], completions: [], notices: [], push: [], nextPushId: 1, messages: [], nextMessageId: 1, photos: [] })
 
 export function createFileStore(path = process.env.DEV_DB_PATH ?? resolve(process.cwd(), '.data/dev-db.json')): Store {
   const load = (): Db => (existsSync(path) ? { ...empty(), ...JSON.parse(readFileSync(path, 'utf8')) } : empty())
@@ -43,8 +44,12 @@ export function createFileStore(path = process.env.DEV_DB_PATH ?? resolve(proces
     return run
   }
   const hex = (b: Buffer) => b.toString('hex')
-  const toUser = ({ chatCode: _code, ...u }: Db['users'][number]): User => ({ ...u, lockedUntil: u.lockedUntil ? new Date(u.lockedUntil) : null })
-  const partner = (u: Db['users'][number]): ChatPartner => ({ userId: u.id, code: u.chatCode ?? '', displayName: u.displayName })
+  const toUser = ({ chatCode: _code, ...u }: Db['users'][number]): User => ({
+    ...u,
+    lockedUntil: u.lockedUntil ? new Date(u.lockedUntil) : null,
+    photoVersion: u.photoVersion ?? null,
+  })
+  const partner = (u: Db['users'][number]): ChatPartner => ({ userId: u.id, code: u.chatCode ?? '', displayName: u.displayName, photoVersion: u.photoVersion ?? null })
   const msg = (m: Db['messages'][number]): MessageRow => ({ ...m, createdAt: new Date(m.createdAt), readAt: m.readAt ? new Date(m.readAt) : null })
   const between = (a: string, b: string) => (m: Db['messages'][number]) =>
     (m.senderId === a && m.recipientId === b) || (m.senderId === b && m.recipientId === a)
@@ -90,6 +95,27 @@ export function createFileStore(path = process.env.DEV_DB_PATH ?? resolve(proces
         db.push = db.push.filter((p) => p.userId !== userId)
         db.notices = db.notices.filter((n) => n.userId !== userId)
         db.messages = db.messages.filter((m) => m.senderId !== userId && m.recipientId !== userId)
+        db.photos = db.photos.filter((p) => p.userId !== userId)
+      }),
+
+    setUserPhoto: (userId, photo) =>
+      tx((db) => {
+        const u = db.users.find((x) => x.id === userId)
+        if (!u) return
+        db.photos = db.photos.filter((p) => p.userId !== userId)
+        db.photos.push({ userId, contentType: photo.contentType, data: photo.data.toString('base64'), version: photo.version })
+        u.photoVersion = photo.version
+      }),
+    deleteUserPhoto: (userId) =>
+      tx((db) => {
+        db.photos = db.photos.filter((p) => p.userId !== userId)
+        const u = db.users.find((x) => x.id === userId)
+        if (u) u.photoVersion = null
+      }),
+    getUserPhoto: (userId) =>
+      tx((db) => {
+        const p = db.photos.find((x) => x.userId === userId)
+        return p ? { contentType: p.contentType, data: Buffer.from(p.data, 'base64'), version: p.version } : null
       }),
 
     createSession: (tokenHash, userId, expiresAt) =>

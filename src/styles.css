@@ -1051,6 +1051,10 @@ button {
   box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--brand) 70%, transparent);
 }
 .avatar--lg { width: 52px; height: 52px; font-size: 22px; }
+.avatar--xl { width: 72px; height: 72px; font-size: 30px; }
+/* Profile photo: the picture fills the circle; the letter avatar stays the fallback. */
+.avatar--photo { overflow: hidden; background: var(--line); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
+.avatar--photo img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
 
 /* Account sheet */
 .sheet--account { max-height: calc(100dvh - 32px); overflow-y: auto; }
@@ -1118,7 +1122,44 @@ button {
 }
 .notice a { color: var(--brand-text); font-weight: 600; }
 
-.profile { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+.profile-wrap { margin-bottom: 20px; }
+.profile-wrap .form-error { margin-top: 10px; }
+.profile { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.profile__text { min-width: 0; }
+/* The photo is a button: tap it to add or change */
+.profile__photo {
+  position: relative;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms var(--ease-out);
+}
+.profile__photo:active:not(:disabled) { transform: scale(0.95); }
+.profile__photo:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 3px; }
+.profile__photo:disabled { cursor: progress; }
+.profile__camera {
+  position: absolute; right: -2px; bottom: -2px;
+  display: grid; place-items: center;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--surface-hi);
+  box-shadow: 0 0 0 2px var(--surface), 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+.profile__camera svg { width: 16px; height: 16px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.profile__busy {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+}
+.profile__photo-actions { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 2px 0 -10px -6px; }
+.profile__photo-actions .link-btn { font-size: 14px; }
+.link-btn--muted { color: var(--muted); }
 .profile__name { margin: 0; font-weight: 700; font-size: 18px; }
 .profile__email { margin: 2px 0 0; color: var(--muted); font-size: 14px; word-break: break-all; }
 .settings-group {
@@ -1390,6 +1431,20 @@ button {
 .thread__empty { margin: auto; color: var(--muted); }
 .bubble-row { display: flex; flex-direction: column; align-items: flex-start; max-width: 82%; }
 .bubble-row--me { align-self: flex-end; align-items: flex-end; }
+/* Their messages: photo beside the last bubble of each run, times under the bubbles */
+.bubble-row--them {
+  display: grid;
+  grid-template-columns: 28px minmax(0, auto);
+  grid-template-areas: 'avatar bubble' '. meta';
+  column-gap: 8px;
+  align-items: end;
+  justify-items: start;
+  max-width: calc(82% + 36px);
+}
+.bubble-row--them .bubble { grid-area: bubble; }
+.bubble-row--them .bubble__meta { grid-area: meta; }
+.bubble__avatar { grid-area: avatar; width: 28px; height: 28px; }
+.bubble__avatar .avatar { width: 28px; height: 28px; font-size: 13px; box-shadow: none; }
 .bubble {
   padding: 10px 14px;
   border-radius: 18px 18px 18px 6px;

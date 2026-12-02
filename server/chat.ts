@@ -55,7 +55,7 @@ async function partnerByCode(meId: string, value: unknown): Promise<ChatPartner>
 }
 
 // What the browser sees: never internal ids or emails, only name + public code.
-const publicPartner = (p: ChatPartner) => ({ code: p.code, displayName: p.displayName })
+const publicPartner = (p: ChatPartner) => ({ code: p.code, displayName: p.displayName, photoVersion: p.photoVersion })
 const publicMessage = (m: MessageRow, meId: string) => ({
   id: m.id,
   fromMe: m.senderId === meId,

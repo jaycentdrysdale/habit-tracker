@@ -5,6 +5,7 @@ import {
   MAX_MESSAGE, chatApi, cleanCode, prettyCode, timeLabel, usePolling,
   type ChatMessage, type Conversation, type Partner,
 } from '../lib/chat'
+import { Avatar } from './Avatar'
 
 interface Props {
   user: User | null
@@ -162,7 +163,7 @@ function Inbox({ onOpen, onToast }: { onOpen: (p: Partner) => void; onToast: (m:
             {conversations.map((c) => (
               <li key={c.code}>
                 <button type="button" className={`convo ${c.unread ? 'convo--unread' : ''}`} onClick={() => onOpen(c)}>
-                  <span className="avatar" aria-hidden>{c.displayName.slice(0, 1).toUpperCase()}</span>
+                  <Avatar name={c.displayName} who={c.code} photoVersion={c.photoVersion} />
                   <span className="convo__main">
                     <span className="convo__top">
                       <span className="convo__name">{c.displayName}</span>
@@ -188,7 +189,8 @@ function Inbox({ onOpen, onToast }: { onOpen: (p: Partner) => void; onToast: (m:
 
 /* ---------------- Thread: one conversation ---------------- */
 
-function Thread({ partner, onBack, onToast, onRead }: { partner: Partner; onBack: () => void; onToast: (m: string) => void; onRead: () => void }) {
+function Thread({ partner: initial, onBack, onToast, onRead }: { partner: Partner; onBack: () => void; onToast: (m: string) => void; onRead: () => void }) {
+  const [partner, setPartner] = useState(initial) // refreshed by polling, e.g. when they change their photo
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
@@ -213,6 +215,7 @@ function Thread({ partner, onBack, onToast, onRead }: { partner: Partner; onBack
     chatApi
       .thread(partner.code, lastId.current)
       .then((r) => {
+        setPartner((p) => (p.photoVersion === r.partner.photoVersion && p.displayName === r.partner.displayName ? p : r.partner))
         setMessages((cur) => cur ?? [])
         if (r.messages.some((m) => !m.fromMe)) onRead()
         merge(r.messages)
@@ -281,7 +284,7 @@ function Thread({ partner, onBack, onToast, onRead }: { partner: Partner; onBack
         <button type="button" className="icon-btn" onClick={onBack} aria-label="Back to conversations">
           <svg viewBox="0 0 24 24" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
         </button>
-        <span className="avatar" aria-hidden>{partner.displayName.slice(0, 1).toUpperCase()}</span>
+        <Avatar name={partner.displayName} who={partner.code} photoVersion={partner.photoVersion} />
         <div className="thread__who">
           <h2>{partner.displayName}</h2>
           <p>Code {prettyCode(partner.code)}</p>
@@ -294,18 +297,27 @@ function Thread({ partner, onBack, onToast, onRead }: { partner: Partner; onBack
         ) : messages.length === 0 ? (
           <p className="thread__empty">Say hi to {partner.displayName} 👋</p>
         ) : (
-          messages.map((m) => (
-            <div key={m.id} className={`bubble-row ${m.fromMe ? 'bubble-row--me' : ''}`}>
-              <div className={`bubble ${m.fromMe ? 'bubble--me' : ''} ${m.pending ? 'bubble--pending' : ''}`}>
-                <span className="sr-only">{m.fromMe ? 'You' : partner.displayName}: </span>
-                {m.body}
+          messages.map((m, i) => {
+            // Their photo sits beside the last message in each run of theirs (like most messaging apps).
+            const lastOfRun = !m.fromMe && (i === messages.length - 1 || messages[i + 1].fromMe)
+            return (
+              <div key={m.id} className={`bubble-row ${m.fromMe ? 'bubble-row--me' : 'bubble-row--them'}`}>
+                {!m.fromMe && (
+                  <span className="bubble__avatar">
+                    {lastOfRun && <Avatar name={partner.displayName} who={partner.code} photoVersion={partner.photoVersion} />}
+                  </span>
+                )}
+                <div className={`bubble ${m.fromMe ? 'bubble--me' : ''} ${m.pending ? 'bubble--pending' : ''}`}>
+                  <span className="sr-only">{m.fromMe ? 'You' : partner.displayName}: </span>
+                  {m.body}
+                </div>
+                <span className="bubble__meta">
+                  {m.pending ? 'Sending…' : timeLabel(m.at)}
+                  {m === lastMine && m.read && ' · Seen'}
+                </span>
               </div>
-              <span className="bubble__meta">
-                {m.pending ? 'Sending…' : timeLabel(m.at)}
-                {m === lastMine && m.read && ' · Seen'}
-              </span>
-            </div>
-          ))
+            )
+          })
         )}
       </div>
 

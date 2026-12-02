@@ -1,9 +1,11 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../lib/auth'
 import { clearLocalHabits, readLocalHabits } from '../lib/useHabits'
 import { disablePush, enablePush, isPushEnabled, pushSupport } from '../lib/push'
 import { useDialog } from '../lib/useDialog'
 import { useTheme, type Theme } from '../lib/theme'
+import { preparePhoto } from '../lib/photo'
+import { Avatar } from './Avatar'
 
 export type AccountMode = 'signin' | 'signup' | 'forgot' | 'reset' | 'account' | 'delete'
 
@@ -263,7 +265,7 @@ function DeleteAccount({ onCancel, onDone }: { onCancel: () => void; onDone: () 
         <ul>
           <li>your habits and their whole history</li>
           <li>all your chat messages, sent and received</li>
-          <li>your chat code and notifications on every device</li>
+          <li>your profile photo, chat code and notifications on every device</li>
         </ul>
         <p>People you’ve chatted with will no longer see your conversations.</p>
       </div>
@@ -316,13 +318,7 @@ function Account({ onClose, onToast, onDelete }: { onClose: () => void; onToast:
   if (!user) return null
   return (
     <div>
-      <div className="profile">
-        <span className="avatar avatar--lg" aria-hidden>{user.displayName.slice(0, 1).toUpperCase()}</span>
-        <div>
-          <p className="profile__name">{user.displayName}</p>
-          <p className="profile__email">{user.email}</p>
-        </div>
-      </div>
+      <ProfileHeader onToast={onToast} />
 
       <section className="settings-group" aria-labelledby={switchId + '-label'}>
         <div className="setting">
@@ -424,5 +420,91 @@ function ThemePicker() {
         ))}
       </div>
     </section>
+  )
+}
+
+/** Name, email and profile photo, with buttons to add, change or remove the photo. */
+function ProfileHeader({ onToast }: { onToast: (m: string) => void }) {
+  const { user, setPhoto, removePhoto } = useAuth()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState<'upload' | 'remove' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const inputId = useId()
+  if (!user) return null
+  const hasPhoto = !!user.photoVersion
+
+  const choose = () => fileRef.current?.click()
+  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = '' // choosing the same file again should still work
+    if (!file) return
+    setBusy('upload')
+    setError(null)
+    try {
+      await setPhoto(await preparePhoto(file))
+      onToast(hasPhoto ? 'Profile photo updated.' : 'Profile photo added.')
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(null)
+    }
+  }
+  const remove = async () => {
+    setBusy('remove')
+    setError(null)
+    try {
+      await removePhoto()
+      onToast('Profile photo removed.')
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div className="profile-wrap">
+      <div className="profile">
+        <button
+          type="button"
+          className="profile__photo"
+          onClick={choose}
+          disabled={!!busy}
+          aria-label={hasPhoto ? 'Change profile photo' : 'Add a profile photo'}
+        >
+          <Avatar name={user.displayName} who="me" photoVersion={user.photoVersion} className="avatar--xl" />
+          <span className="profile__camera" aria-hidden>
+            <svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" /><circle cx="12" cy="12.5" r="3.2" /></svg>
+          </span>
+          {busy && <span className="profile__busy" aria-hidden><span className="spinner" /></span>}
+        </button>
+        <div className="profile__text">
+          <p className="profile__name">{user.displayName}</p>
+          <p className="profile__email">{user.email}</p>
+          <div className="profile__photo-actions">
+            <button type="button" className="link-btn" onClick={choose} disabled={!!busy} aria-busy={busy === 'upload'}>
+              {busy === 'upload' ? 'Uploading…' : hasPhoto ? 'Change photo' : 'Add photo'}
+            </button>
+            {hasPhoto && (
+              <button type="button" className="link-btn link-btn--muted" onClick={remove} disabled={!!busy} aria-busy={busy === 'remove'}>
+                {busy === 'remove' ? 'Removing…' : 'Remove'}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+      <input
+        ref={fileRef}
+        id={inputId}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={onFile}
+      />
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <p className="sr-only" role="status" aria-live="polite">{busy === 'upload' ? 'Uploading photo' : ''}</p>
+    </div>
   )
 }

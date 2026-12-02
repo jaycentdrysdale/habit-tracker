@@ -30,12 +30,12 @@ export function AboutPage() {
         <ul className="about-bullets">
           <li>You can use Streakly without an account. Your habits then stay on your device.</li>
           <li>
-            With an account, Streakly stores your name, email address, habits and messages so they sync across your
-            devices. Your password is never stored, only a secure hash of it.
+            With an account, Streakly stores your name, email address, habits, messages and (if you add one) profile
+            photo so they sync across your devices. Your password is never stored, only a secure hash of it.
           </li>
           <li>
-            Other people only ever see your name and chat code, never your email address. Only people you share your
-            code with can message you.
+            Other people only ever see your name, profile photo and chat code, never your email address. Only people
+            you share your code with can message you or see your photo.
           </li>
           <li>Notifications are off until you turn them on.</li>
           <li>

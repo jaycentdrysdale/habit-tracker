@@ -9,6 +9,10 @@ Vercel serverless functions + SQL Server behind it.
   else who turned notifications on gets “🎉 Sam finished all their habits today!”
   (once per person per day; the person who finished isn't notified).
 - **About** tab with app information, privacy notes and the author.
+- **Profile photo:** tap your picture on the account screen to add one. The browser crops it to a
+  square and shrinks it to 256×256 (no location or camera details are kept) before uploading. It's
+  shown in the header, the account screen, and to friends in Chat — only signed-in people who know
+  your chat code can load it.
 - **Delete account** from the account screen removes the account and all its data.
 - **Chat:** every account gets a 6-character chat code (letters A–Z except I, digits 2–9).
   Share it with people you choose; they enter it on the Chat tab to message you. Messages are
@@ -48,7 +52,8 @@ sign in as two people, turn on notifications for one, and finish the other's day
    1. `db/schema.sql` — users, habits, completions, streak/week functions
    2. `db/002-accounts-and-push.sql` — sessions, password resets, push subscriptions
    3. `db/003-chat.sql` — chat codes and the `Messages` table
-   4. `db/app-user.sql` — a `streakly_app` login that can only read/write data
+   4. `db/004-profile-photos.sql` — the `UserPhotos` table
+   5. `db/app-user.sql` — a `streakly_app` login that can only read/write data
       (edit the password in it first)
 
    The scripts never switch databases (Azure SQL doesn't support `USE`) and stop if
@@ -98,6 +103,7 @@ server/
   habits.ts               habits + tick/untick; triggers the "finished the day" broadcast
   push.ts                 Web Push (VAPID) sending, subscribe/unsubscribe
   chat.ts                 chat codes, conversations, messages, unread count
+  photos.ts               profile photo upload / remove / serve (JPEG or WebP, ≤100 KB)
   store/sqlserver.ts      SQL Server queries (all parameterised)
   store/file.ts           local-development database (JSON file)
 db/                       SQL Server scripts

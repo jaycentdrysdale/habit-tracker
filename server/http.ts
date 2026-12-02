@@ -23,7 +23,7 @@ export function sendJson(res: Res, status: number, data: unknown, headers: Recor
 
 const MAX_BODY = 64 * 1024
 
-export async function readJson<T = Record<string, unknown>>(req: Req): Promise<T> {
+export async function readJson<T = Record<string, unknown>>(req: Req, maxBytes = MAX_BODY): Promise<T> {
   if (req.body !== undefined && req.body !== null && req.body !== '') {
     if (typeof req.body === 'string') return parse<T>(req.body)
     if (Buffer.isBuffer(req.body)) return parse<T>(req.body.toString('utf8'))
@@ -33,7 +33,7 @@ export async function readJson<T = Record<string, unknown>>(req: Req): Promise<T
   let size = 0
   for await (const chunk of req) {
     size += (chunk as Buffer).length
-    if (size > MAX_BODY) throw new HttpError(413, 'Request is too large.')
+    if (size > maxBytes) throw new HttpError(413, 'Request is too large.')
     chunks.push(chunk as Buffer)
   }
   return parse<T>(Buffer.concat(chunks).toString('utf8') || '{}')
@@ -87,6 +87,28 @@ export function assertSameOrigin(req: Req) {
     /* fall through */
   }
   if (!host || originHost !== host) throw new HttpError(403, 'Cross-site request blocked.')
+}
+
+/**
+ * Sends an image the server has already checked. It can't run as a page
+ * (sandboxed, no scripts) and browsers mustn't guess a different type.
+ */
+export function sendImage(req: Req, res: Res, image: { contentType: string; data: Buffer; version: string }, versioned: boolean) {
+  const etag = `"${image.version}"`
+  res.setHeader('ETag', etag)
+  // The URL carries the version, so a versioned request never changes: keep it a year (private: it needs sign-in).
+  res.setHeader('Cache-Control', versioned ? 'private, max-age=31536000, immutable' : 'private, no-cache')
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox")
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+  if (req.headers['if-none-match'] === etag) {
+    res.statusCode = 304
+    return res.end()
+  }
+  res.statusCode = 200
+  res.setHeader('Content-Type', image.contentType)
+  res.setHeader('Content-Length', String(image.data.length))
+  res.end(image.data)
 }
 
 /** Strings ------------------------------------------------------------------ */

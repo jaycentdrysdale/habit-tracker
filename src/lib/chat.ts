@@ -23,6 +23,7 @@ export interface ChatMessage {
 export interface Partner {
   code: string
   displayName: string
+  photoVersion: string | null
 }
 export interface Conversation extends Partner {
   lastBody: string

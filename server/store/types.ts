@@ -7,12 +7,21 @@ export interface User {
   passwordHash: string | null
   failedLoginCount: number
   lockedUntil: Date | null
+  /** Changes whenever the profile photo does (null: no photo). Used in the photo's URL so browsers can cache it. */
+  photoVersion: string | null
 }
 
 export interface PublicUser {
   id: string
   email: string
   displayName: string
+  photoVersion: string | null
+}
+
+export interface Photo {
+  contentType: 'image/jpeg' | 'image/webp'
+  data: Buffer
+  version: string
 }
 
 export interface HabitDto {
@@ -45,6 +54,7 @@ export interface ChatPartner {
   userId: string // internal; stripped before sending to the browser
   code: string
   displayName: string
+  photoVersion: string | null
 }
 
 export interface MessageRow {
@@ -80,6 +90,11 @@ export interface Store {
   setPassword(userId: string, passwordHash: string): Promise<void>
   /** Deletes the user and everything they own: habits, completions, sessions, resets, push subscriptions, notices and messages. */
   deleteUser(userId: string): Promise<void>
+
+  // Profile photos
+  setUserPhoto(userId: string, photo: Photo): Promise<void>
+  deleteUserPhoto(userId: string): Promise<void>
+  getUserPhoto(userId: string): Promise<Photo | null>
 
   // Sessions (token hashes only)
   createSession(tokenHash: Buffer, userId: string, expiresAt: Date, userAgent: string | null): Promise<void>
@@ -129,4 +144,4 @@ export interface Store {
   recordPushResult(id: PushSub['id'], ok: boolean, gone: boolean): Promise<void>
 }
 
-export const toPublic = (u: User): PublicUser => ({ id: u.id, email: u.email, displayName: u.displayName })
+export const toPublic = (u: User): PublicUser => ({ id: u.id, email: u.email, displayName: u.displayName, photoVersion: u.photoVersion })

@@ -1,11 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from './api'
 import type { Habit } from '../types'
+import { blobToBase64 } from './photo'
 
 export interface User {
   id: string
   email: string
   displayName: string
+  /** Changes whenever the profile photo does; null when there's no photo. */
+  photoVersion: string | null
 }
 
 interface AuthValue {
@@ -19,6 +22,9 @@ interface AuthValue {
   resetPassword(token: string, password: string): Promise<void>
   /** Permanently deletes the account (needs the password again). */
   deleteAccount(password: string): Promise<void>
+  /** Uploads an already cropped/resized photo (see lib/photo.ts). */
+  setPhoto(photo: Blob): Promise<void>
+  removePhoto(): Promise<void>
 }
 
 const CACHE_KEY = 'streakly:user'
@@ -99,6 +105,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           /* ignore */
         }
         setUser(null)
+      },
+      async setPhoto(photo) {
+        const r = await api<{ user: User }>('photos/me', { body: { image: await blobToBase64(photo) } })
+        setUser(r.user)
+      },
+      async removePhoto() {
+        const r = await api<{ user: User }>('photos/me', { method: 'DELETE' })
+        setUser(r.user)
       },
       forgotPassword: (email) => api<{ devResetLink?: string }>('auth/forgot', { body: { email } }),
       async resetPassword(token, password) {

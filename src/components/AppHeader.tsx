@@ -1,5 +1,6 @@
 import { messageFor } from '../lib/messages'
 import type { User } from '../lib/auth'
+import { Avatar } from './Avatar'
 
 export const APP_NAME = 'Streakly'
 
@@ -39,9 +40,7 @@ export function AppHeader({ user, onAccount }: Props) {
             title={user ? user.displayName : 'Sign in'}
           >
             {user ? (
-              <span className="avatar" aria-hidden>
-                {user.displayName.slice(0, 1).toUpperCase()}
-              </span>
+              <Avatar name={user.displayName} who="me" photoVersion={user.photoVersion} />
             ) : (
               <svg viewBox="0 0 24 24" aria-hidden>
                 <circle cx="12" cy="8.5" r="3.6" />

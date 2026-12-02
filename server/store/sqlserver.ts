@@ -3,7 +3,7 @@
  * Every query is parameterised — no user input is ever concatenated into SQL.
  */
 import sql from 'mssql'
-import type { ChatPartner, ConversationRow, HabitDto, MessageRow, PushSub, Store, User } from './types.js'
+import type { ChatPartner, ConversationRow, HabitDto, MessageRow, Photo, PushSub, Store, User } from './types.js'
 
 const UNIQUE_VIOLATION = new Set([2627, 2601])
 const isUniqueViolation = (e: unknown) => UNIQUE_VIOLATION.has((e as { number?: number })?.number ?? -1)
@@ -26,7 +26,7 @@ const id = (v: string) => v.toLowerCase()
 
 type UserRow = {
   UserId: string; Email: string; DisplayName: string; PasswordHash: string | null
-  FailedLoginCount: number; LockedUntil: Date | null
+  FailedLoginCount: number; LockedUntil: Date | null; PhotoVersion: string | null
 }
 const toUser = (r: UserRow): User => ({
   id: id(r.UserId),
@@ -35,6 +35,7 @@ const toUser = (r: UserRow): User => ({
   passwordHash: r.PasswordHash,
   failedLoginCount: r.FailedLoginCount,
   lockedUntil: r.LockedUntil,
+  photoVersion: r.PhotoVersion?.trim() || null,
 })
 type MsgDb = { MessageId: string | number; SenderId: string; RecipientId: string; Body: string; CreatedAt: Date; ReadAt: Date | null }
 const toMsg = (m: MsgDb): MessageRow => ({
@@ -47,7 +48,7 @@ const toMsg = (m: MsgDb): MessageRow => ({
 })
 const MSG_COLS = 'm.MessageId, m.SenderId, m.RecipientId, m.Body, m.CreatedAt, m.ReadAt'
 
-const USER_COLS = 'u.UserId, u.Email, u.DisplayName, u.PasswordHash, u.FailedLoginCount, u.LockedUntil'
+const USER_COLS = 'u.UserId, u.Email, u.DisplayName, u.PasswordHash, u.FailedLoginCount, u.LockedUntil, u.PhotoVersion'
 
 export function createSqlServerStore(connectionString: string): Store {
   const req = async () => (await pool(connectionString)).request()
@@ -62,7 +63,7 @@ export function createSqlServerStore(connectionString: string): Store {
           .query<UserRow>(`
             INSERT dbo.Users (Email, DisplayName, PasswordHash)
             OUTPUT inserted.UserId, inserted.Email, inserted.DisplayName, inserted.PasswordHash,
-                   inserted.FailedLoginCount, inserted.LockedUntil
+                   inserted.FailedLoginCount, inserted.LockedUntil, inserted.PhotoVersion
             VALUES (@email, @name, @hash);`)
         return toUser(r.recordset[0])
       } catch (e) {
@@ -121,9 +122,48 @@ export function createSqlServerStore(connectionString: string): Store {
               -- Messages first: they point at two users, so they can't cascade (see db/003-chat.sql).
               DELETE FROM dbo.Messages WHERE SenderId = @id OR RecipientId = @id;
               -- Cascades to habits, completions, sessions, password resets,
-              -- push subscriptions and daily notices.
+              -- push subscriptions, daily notices and the profile photo.
               DELETE FROM dbo.Users WHERE UserId = @id;
           COMMIT;`)
+    },
+
+    async setUserPhoto(userId, photo) {
+      await (await req())
+        .input('id', sql.UniqueIdentifier, userId)
+        .input('type', sql.VarChar(20), photo.contentType)
+        .input('data', sql.VarBinary(sql.MAX), photo.data)
+        .input('v', sql.VarChar(16), photo.version)
+        .query(`
+          SET XACT_ABORT ON;
+          BEGIN TRANSACTION;
+              UPDATE dbo.UserPhotos WITH (UPDLOCK, SERIALIZABLE)
+              SET ContentType = @type, ImageData = @data, Version = @v, UpdatedAt = SYSUTCDATETIME()
+              WHERE UserId = @id;
+              IF @@ROWCOUNT = 0
+                  INSERT dbo.UserPhotos (UserId, ContentType, ImageData, Version) VALUES (@id, @type, @data, @v);
+              UPDATE dbo.Users SET PhotoVersion = @v, UpdatedAt = SYSUTCDATETIME() WHERE UserId = @id;
+          COMMIT;`)
+    },
+
+    async deleteUserPhoto(userId) {
+      await (await req())
+        .input('id', sql.UniqueIdentifier, userId)
+        .query(`
+          SET XACT_ABORT ON;
+          BEGIN TRANSACTION;
+              DELETE FROM dbo.UserPhotos WHERE UserId = @id;
+              UPDATE dbo.Users SET PhotoVersion = NULL, UpdatedAt = SYSUTCDATETIME() WHERE UserId = @id;
+          COMMIT;`)
+    },
+
+    async getUserPhoto(userId) {
+      const r = await (await req())
+        .input('id', sql.UniqueIdentifier, userId)
+        .query<{ ContentType: string; ImageData: Buffer; Version: string }>(
+          `SELECT ContentType, ImageData, Version FROM dbo.UserPhotos WHERE UserId = @id;`,
+        )
+      const p = r.recordset[0]
+      return p ? { contentType: p.ContentType as Photo['contentType'], data: p.ImageData, version: p.Version.trim() } : null
     },
 
     async createSession(tokenHash, userId, expiresAt, userAgent) {
@@ -371,11 +411,11 @@ export function createSqlServerStore(connectionString: string): Store {
     async getUserByChatCode(code) {
       const r = await (await req())
         .input('code', sql.Char(6), code)
-        .query<{ UserId: string; ChatCode: string; DisplayName: string }>(
-          `SELECT UserId, ChatCode, DisplayName FROM dbo.Users WHERE ChatCode = @code AND IsActive = 1;`,
+        .query<{ UserId: string; ChatCode: string; DisplayName: string; PhotoVersion: string | null }>(
+          `SELECT UserId, ChatCode, DisplayName, PhotoVersion FROM dbo.Users WHERE ChatCode = @code AND IsActive = 1;`,
         )
       const u = r.recordset[0]
-      return u ? { userId: id(u.UserId), code: u.ChatCode, displayName: u.DisplayName } : null
+      return u ? { userId: id(u.UserId), code: u.ChatCode, displayName: u.DisplayName, photoVersion: u.PhotoVersion?.trim() || null } : null
     },
 
     async addMessage(senderId, recipientId, body) {
@@ -420,7 +460,7 @@ export function createSqlServerStore(connectionString: string): Store {
       const r = await (await req())
         .input('me', sql.UniqueIdentifier, userId)
         .input('limit', sql.Int, limit)
-        .query<{ PartnerId: string; ChatCode: string; DisplayName: string; Body: string; CreatedAt: Date; FromMe: boolean; Unread: number }>(`
+        .query<{ PartnerId: string; ChatCode: string; DisplayName: string; PhotoVersion: string | null; Body: string; CreatedAt: Date; FromMe: boolean; Unread: number }>(`
           WITH Mine AS (
               SELECT MessageId, SenderId, Body, CreatedAt,
                      CASE WHEN SenderId = @me THEN RecipientId ELSE SenderId END AS PartnerId
@@ -432,7 +472,7 @@ export function createSqlServerStore(connectionString: string): Store {
               FROM Mine
           )
           SELECT TOP (@limit)
-                 l.PartnerId, u.ChatCode, u.DisplayName, l.Body, l.CreatedAt,
+                 l.PartnerId, u.ChatCode, u.DisplayName, u.PhotoVersion, l.Body, l.CreatedAt,
                  CAST(CASE WHEN l.SenderId = @me THEN 1 ELSE 0 END AS BIT) AS FromMe,
                  (SELECT COUNT(*) FROM dbo.Messages AS x
                   WHERE x.RecipientId = @me AND x.SenderId = l.PartnerId AND x.ReadAt IS NULL) AS Unread
@@ -442,7 +482,7 @@ export function createSqlServerStore(connectionString: string): Store {
           ORDER BY l.MessageId DESC;`)
       return r.recordset.map(
         (c): ConversationRow => ({
-          partner: { userId: id(c.PartnerId), code: c.ChatCode, displayName: c.DisplayName },
+          partner: { userId: id(c.PartnerId), code: c.ChatCode, displayName: c.DisplayName, photoVersion: c.PhotoVersion?.trim() || null },
           lastBody: c.Body,
           lastAt: c.CreatedAt,
           lastFromMe: c.FromMe,
@@ -457,17 +497,19 @@ export function createSqlServerStore(connectionString: string): Store {
         .query(`
           SELECT COUNT(*) AS Unread FROM dbo.Messages WHERE RecipientId = @me AND ReadAt IS NULL;
 
-          SELECT TOP (1) m.MessageId, m.Body, u.UserId, u.ChatCode, u.DisplayName
+          SELECT TOP (1) m.MessageId, m.Body, u.UserId, u.ChatCode, u.DisplayName, u.PhotoVersion
           FROM dbo.Messages AS m
           JOIN dbo.Users AS u ON u.UserId = m.SenderId
           WHERE m.RecipientId = @me AND m.ReadAt IS NULL
           ORDER BY m.MessageId DESC;`)
       const sets = r.recordsets as unknown as [
         { Unread: number }[],
-        { MessageId: string | number; Body: string; UserId: string; ChatCode: string; DisplayName: string }[],
+        { MessageId: string | number; Body: string; UserId: string; ChatCode: string; DisplayName: string; PhotoVersion: string | null }[],
       ]
       const l = sets[1][0]
-      const partner: ChatPartner | null = l ? { userId: id(l.UserId), code: l.ChatCode, displayName: l.DisplayName } : null
+      const partner: ChatPartner | null = l
+        ? { userId: id(l.UserId), code: l.ChatCode, displayName: l.DisplayName, photoVersion: l.PhotoVersion?.trim() || null }
+        : null
       return { count: sets[0][0]?.Unread ?? 0, latest: l && partner ? { partner, body: l.Body, id: Number(l.MessageId) } : null }
     },
 
