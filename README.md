@@ -20,6 +20,9 @@ Vercel serverless functions + SQL Server behind it.
   notification to the recipient (plus an in-app badge and toast).
 - Installable, works offline, light/dark mode.
 
+**How it fits together:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the architecture and the
+API, with diagrams (also as a PDF in `docs/`).
+
 ## Run it locally
 
 Needs **Node.js 22 or newer** (24 LTS recommended — https://nodejs.org). `npm install` stops with a clear message on older versions.
@@ -107,6 +110,7 @@ server/
   store/sqlserver.ts      SQL Server queries (all parameterised)
   store/file.ts           local-development database (JSON file)
 db/                       SQL Server scripts
+docs/                     architecture write-up (Markdown + PDF) and its diagrams
 public/push-sw.js         service-worker push + notification-click handlers
 src/
   App.tsx                 page layout
