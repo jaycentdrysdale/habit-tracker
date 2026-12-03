@@ -1593,3 +1593,57 @@ button {
 }
 .about-author__row { gap: 18px; }
 @media (max-width: 380px) { .about-photo { width: 68px; height: 68px; } }
+
+/* ---------- Share & invite (QR code) ---------- */
+.sheet--share { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.sheet--share h2 { margin-bottom: 14px; }
+.segmented--two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 16px; }
+.qr-card {
+  display: grid; place-items: center;
+  width: min(100%, 264px);
+  margin: 0 auto;
+  padding: 12px;
+  border-radius: 20px;
+  background: #fff; /* always light, even in dark mode: phone cameras read dark-on-light best */
+  box-shadow: 0 0 0 1px var(--line), var(--shadow);
+}
+.qr { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.qr--loading { display: grid; place-items: center; }
+.qr--loading .spinner { width: 28px; height: 28px; border-color: rgba(28, 21, 15, 0.15); border-top-color: #1c150f; }
+.share-caption { margin: 16px 0 6px; text-align: center; color: var(--muted); line-height: 1.5; font-size: 15px; }
+.share-caption strong { color: var(--ink); letter-spacing: 0.04em; }
+.share-url {
+  margin: 0 0 4px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.share-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 18px 0 14px; }
+.share-actions .btn-primary { min-height: 44px; padding: 10px 22px; border: 0; border-radius: 999px; font-weight: 700; }
+
+/* "Invite a friend" row on the account screen */
+.invite-btn {
+  display: flex; align-items: center; gap: 14px;
+  width: 100%;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 0; border-radius: 18px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-out), background 150ms;
+}
+.invite-btn:active { transform: scale(0.98); }
+@media (hover: hover) { .invite-btn:hover { background: var(--surface-hi); } }
+.invite-btn:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+.invite-btn svg { width: 28px; height: 28px; flex-shrink: 0; fill: var(--brand-text); }
+.invite-btn strong { display: block; font-size: 16px; }
+.invite-btn__sub { display: block; margin-top: 2px; color: var(--muted); font-size: 14px; }
+
+.code-card__actions { flex-wrap: wrap; }
+.chat-signin .link-btn { display: block; margin: 8px auto 0; }
+.about-share .btn-cta { margin-top: 16px; }

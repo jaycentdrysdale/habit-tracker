@@ -13,13 +13,16 @@ interface Props {
   openCode: string | null
   onOpened: () => void
   onSignIn: () => void
+  onSignUp: () => void
+  /** Show my chat code as a QR invite. */
+  onInvite: () => void
   onToast: (m: string) => void
   /** Tells the app which conversation is on screen (so it doesn't toast about it) and to refresh the badge. */
   onThread: (code: string | null) => void
   onRead: () => void
 }
 
-export function ChatPage({ user, openCode, onOpened, onSignIn, onToast, onThread, onRead }: Props) {
+export function ChatPage({ user, openCode, onOpened, onSignIn, onSignUp, onInvite, onToast, onThread, onRead }: Props) {
   const [thread, setThread] = useState<Partner | null>(null)
 
   useEffect(() => onThread(thread?.code ?? null), [thread, onThread])
@@ -35,6 +38,21 @@ export function ChatPage({ user, openCode, onOpened, onSignIn, onToast, onThread
       .finally(onOpened)
   }, [openCode, user, onOpened, onToast])
 
+  // Opened an invite (QR code or link) without an account yet: it's remembered until they sign up.
+  if (!user && openCode)
+    return (
+      <section className="chat-card chat-signin">
+        <span className="chat-signin__icon" aria-hidden>👋</span>
+        <h2>You’re invited to chat</h2>
+        <p>
+          A friend shared their Streakly code (<strong>{prettyCode(openCode)}</strong>). Create a free account and their
+          chat opens straight away.
+        </p>
+        <button type="button" className="btn-cta" onClick={onSignUp}>Create a free account</button>
+        <button type="button" className="link-btn" onClick={onSignIn}>I already have an account</button>
+      </section>
+    )
+
   if (!user)
     return (
       <section className="chat-card chat-signin">
@@ -48,13 +66,13 @@ export function ChatPage({ user, openCode, onOpened, onSignIn, onToast, onThread
   return thread ? (
     <Thread partner={thread} onBack={() => setThread(null)} onToast={onToast} onRead={onRead} />
   ) : (
-    <Inbox onOpen={setThread} onToast={onToast} />
+    <Inbox onOpen={setThread} onToast={onToast} onInvite={onInvite} />
   )
 }
 
 /* ---------------- Inbox: your code, start a chat, conversations ---------------- */
 
-function Inbox({ onOpen, onToast }: { onOpen: (p: Partner) => void; onToast: (m: string) => void }) {
+function Inbox({ onOpen, onToast, onInvite }: { onOpen: (p: Partner) => void; onToast: (m: string) => void; onInvite: () => void }) {
   const [myCode, setMyCode] = useState<string | null>(null)
   const [conversations, setConversations] = useState<Conversation[] | null>(null)
   const [code, setCode] = useState('')
@@ -124,6 +142,7 @@ function Inbox({ onOpen, onToast }: { onOpen: (p: Partner) => void; onToast: (m:
           {'share' in navigator && (
             <button type="button" className="btn-soft" onClick={share} disabled={!myCode}>Share</button>
           )}
+          <button type="button" className="btn-soft" onClick={onInvite} disabled={!myCode}>QR code</button>
         </div>
       </section>
 

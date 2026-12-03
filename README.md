@@ -13,6 +13,12 @@ Vercel serverless functions + SQL Server behind it.
   square and shrinks it to 256×256 (no location or camera details are kept) before uploading. It's
   shown in the header, the account screen, and to friends in Chat — only signed-in people who know
   your chat code can load it.
+- **Share with a QR code:** About → *Show QR code* shares the app's address; signed-in people can
+  also show an invite (account screen → *Invite a friend*, or *QR code* on the Chat tab) that opens a
+  chat with them. Someone without an account sees "You're invited to chat", and the invite is remembered
+  for a week through sign-up. The code is drawn in the browser (the `qrcode` package) and always
+  points at the public site (`VITE_PUBLIC_URL`, default https://habit-tracker-drab-six-27.vercel.app),
+  even when the app runs on your computer.
 - **Delete account** from the account screen removes the account and all its data.
 - **Chat:** every account gets a 6-character chat code (letters A–Z except I, digits 2–9).
   Share it with people you choose; they enter it on the Chat tab to message you. Messages are

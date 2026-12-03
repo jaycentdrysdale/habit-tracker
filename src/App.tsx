@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { useHabits } from './lib/useHabits'
 import { toKey, todayKey, weekDays } from './lib/dates'
 import { ProgressRing } from './components/ProgressRing'
@@ -16,6 +16,11 @@ import { Toast } from './components/Toast'
 import { ChatPage } from './components/ChatPage'
 import { AboutPage } from './components/AboutPage'
 import { cleanCode, useUnread } from './lib/chat'
+import { clearInvite, pendingInvite, rememberInvite } from './lib/share'
+import type { ShareKind } from './components/ShareSheet'
+
+// The QR library is only needed once someone opens the share sheet.
+const ShareSheet = lazy(() => import('./components/ShareSheet'))
 
 const VIEW_KEY = 'streakly:view'
 
@@ -45,11 +50,17 @@ export default function App() {
   // Chat: unread badge + a toast when a new message arrives (unless that conversation is open).
   const unread = useUnread(user)
   const [openThread, setOpenThread] = useState<string | null>(null)
-  // Notifications link to /?chat=<code>; also used when the app is already open (see push-sw.js).
+  // /?chat=<code> comes from notifications and from invite QR codes. An invite opened
+  // before signing up is remembered, so the chat still opens after creating an account.
   const [chatLink, setChatLink] = useState<string | null>(() => {
     const c = new URLSearchParams(location.search).get('chat')
-    return c ? cleanCode(c) : null
+    if (c) {
+      rememberInvite(c)
+      return cleanCode(c)
+    }
+    return pendingInvite()
   })
+  const [share, setShare] = useState<ShareKind | null>(null)
   // The newest unread message when the app (or account) loaded is the baseline:
   // only messages that arrive after it get a toast.
   const baseline = useRef<number | null>(null)
@@ -108,7 +119,7 @@ export default function App() {
   )
 
   useEffect(() => {
-    if (chatLink) history.replaceState(null, '', location.pathname)
+    if (new URLSearchParams(location.search).has('chat')) history.replaceState(null, '', location.pathname)
   }, [chatLink])
   // Tapping a message notification while the app is already open.
   useEffect(() => {
@@ -123,7 +134,10 @@ export default function App() {
     navigator.serviceWorker?.addEventListener('message', onMessage)
     return () => navigator.serviceWorker?.removeEventListener('message', onMessage)
   }, [changeView])
-  const onChatOpened = useCallback(() => setChatLink(null), [])
+  const onChatOpened = useCallback(() => {
+    setChatLink(null)
+    clearInvite()
+  }, [])
   const onThread = useCallback((code: string | null) => setOpenThread(code), [])
 
   // ---- Today stats
@@ -194,13 +208,15 @@ export default function App() {
       <div className="view-stage">
         <div key={view} className={`view slide-${direction}`} id={`view-${view}`} role="tabpanel" aria-labelledby={`tab-${view}`}>
           {view === 'about' ? (
-            <AboutPage />
+            <AboutPage onShare={() => setShare('app')} />
           ) : view === 'chat' ? (
             <ChatPage
               user={user}
               openCode={chatLink}
               onOpened={onChatOpened}
               onSignIn={() => setAccount('signin')}
+              onSignUp={() => setAccount('signup')}
+              onInvite={() => setShare('invite')}
               onToast={setToast}
               onThread={onThread}
               onRead={unread.refresh}
@@ -270,7 +286,17 @@ export default function App() {
           resetToken={resetToken}
           onClose={() => setAccount(null)}
           onToast={setToast}
+          onInvite={() => {
+            setAccount(null)
+            setShare('invite')
+          }}
         />
+      )}
+
+      {share && (
+        <Suspense fallback={null}>
+          <ShareSheet initial={share} onClose={() => setShare(null)} onToast={setToast} />
+        </Suspense>
       )}
     </main>
   )

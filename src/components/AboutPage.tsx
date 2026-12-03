@@ -1,7 +1,7 @@
 const TWITTER = 'https://twitter.com/jaycent'
 
 /** The About tab: what Streakly is, privacy, the author and credits. */
-export function AboutPage() {
+export function AboutPage({ onShare }: { onShare: () => void }) {
   return (
     <div className="about">
       <section className="chat-card about-card" aria-labelledby="about-what">
@@ -10,6 +10,12 @@ export function AboutPage() {
           Streakly is a calm, simple habit tracker. Add the habits you want to build, tick them off each day, and watch
           your streaks grow. It’s designed for your phone first, and you can add it to your home screen like an app.
         </p>
+      </section>
+
+      <section className="chat-card about-card about-share" aria-labelledby="about-share">
+        <h2 id="about-share">Share Streakly</h2>
+        <p>Know someone who’d like it? Show them a QR code to scan, or send them the link.</p>
+        <button type="button" className="btn-cta" onClick={onShare}>Show QR code</button>
       </section>
 
       <section className="chat-card about-card" aria-labelledby="about-features">

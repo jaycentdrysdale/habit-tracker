@@ -14,9 +14,11 @@ interface Props {
   resetToken?: string | null
   onClose: () => void
   onToast: (message: string) => void
+  /** Opens the QR invite (the account sheet closes first). */
+  onInvite: () => void
 }
 
-export function AccountSheet({ initialMode, resetToken, onClose, onToast }: Props) {
+export function AccountSheet({ initialMode, resetToken, onClose, onToast, onInvite }: Props) {
   const { user } = useAuth()
   const [mode, setMode] = useState<AccountMode>(user && initialMode !== 'reset' ? 'account' : initialMode)
   const { ref, onKeyDown } = useDialog<HTMLDivElement>(onClose)
@@ -47,7 +49,7 @@ export function AccountSheet({ initialMode, resetToken, onClose, onToast }: Prop
         {mode === 'signup' && <SignUp onMode={setMode} onDone={(n) => { onToast(n ? `Account created — ${n} habit${n === 1 ? '' : 's'} moved in.` : 'Account created. Welcome!'); onClose() }} />}
         {mode === 'forgot' && <Forgot onMode={setMode} />}
         {mode === 'reset' && <Reset token={resetToken ?? ''} onMode={setMode} onDone={() => { onToast('Password updated. You’re signed in.'); onClose() }} />}
-        {mode === 'account' && <Account onClose={onClose} onToast={onToast} onDelete={() => setMode('delete')} />}
+        {mode === 'account' && <Account onClose={onClose} onToast={onToast} onDelete={() => setMode('delete')} onInvite={onInvite} />}
         {mode === 'delete' && (
           <DeleteAccount
             onCancel={() => setMode('account')}
@@ -208,6 +210,7 @@ function Forgot({ onMode }: { onMode: (m: AccountMode) => void }) {
       <div>
         <p className="sheet__lead" role="status">
           If there’s an account for <strong>{email}</strong>, a reset link is on its way. It works once, for 1 hour.
+          Not there in a few minutes? Check your spam or junk folder.
         </p>
         {devLink && (
           <p className="notice">
@@ -282,7 +285,7 @@ function DeleteAccount({ onCancel, onDone }: { onCancel: () => void; onDone: () 
   )
 }
 
-function Account({ onClose, onToast, onDelete }: { onClose: () => void; onToast: (m: string) => void; onDelete: () => void }) {
+function Account({ onClose, onToast, onDelete, onInvite }: { onClose: () => void; onToast: (m: string) => void; onDelete: () => void; onInvite: () => void }) {
   const { user, signOut } = useAuth()
   const support = pushSupport()
   const [enabled, setEnabled] = useState<boolean | null>(null)
@@ -352,6 +355,16 @@ function Account({ onClose, onToast, onDelete }: { onClose: () => void; onToast:
           When <em>you</em> finish your day, everyone who turned this on sees “{user.displayName} finished all their habits today!”
         </p>
       </section>
+
+      <button type="button" className="invite-btn" onClick={onInvite}>
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z" />
+        </svg>
+        <span>
+          <strong>Invite a friend</strong>
+          <span className="invite-btn__sub">Show a QR code that opens a chat with you</span>
+        </span>
+      </button>
 
       <ThemePicker />
 

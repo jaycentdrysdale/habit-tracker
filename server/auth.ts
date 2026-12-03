@@ -125,6 +125,12 @@ export async function deleteAccount(req: Req, res: Res) {
 export async function forgotPassword(req: Req, res: Res) {
   const body = await readJson(req)
   const e = email(body.email)
+  // Say so plainly when this site can't send email at all, instead of claiming a link is
+  // on its way. Checked before looking up the account, so it reveals nothing about who has one.
+  if (config.isProduction && !config.resendApiKey) {
+    console.error('[streakly] Password reset requested but email is not configured (set RESEND_API_KEY in Vercel).')
+    throw new HttpError(503, 'Password reset emails aren’t set up on this site yet, so no link can be sent. Please contact the app’s owner.')
+  }
   const user = await getStore().getUserByEmail(e)
   let devResetLink: string | undefined
 
@@ -134,7 +140,9 @@ export async function forgotPassword(req: Req, res: Res) {
     const link = `${config.appUrl ?? requestOrigin(req)}/?reset=${token}`
     const sent = await sendPasswordResetEmail(user.email, user.displayName, link)
     if (!sent) {
-      if (config.isProduction) console.error('[streakly] Password reset requested but email is not configured (RESEND_API_KEY).')
+      // Production: Resend refused or failed (its reason is logged in email.ts). The reply stays the
+      // same as for an unknown address, so it can't be used to find out who has an account.
+      if (config.isProduction) console.error(`[streakly] Password reset email to user ${user.id} was not sent; see the Resend error above.`)
       else {
         console.info(`[streakly] Password reset link for ${user.email}: ${link}`)
         devResetLink = link // development only, so you can test without an email service
