@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../lib/auth'
 import { clearLocalHabits, readLocalHabits } from '../lib/useHabits'
-import { disablePush, enablePush, isPushEnabled, pushSupport } from '../lib/push'
+import { disablePush, enablePush, isPushEnabled, pushSupport, rememberPush } from '../lib/push'
 import { useDialog } from '../lib/useDialog'
 import { useTheme, type Theme } from '../lib/theme'
 import { preparePhoto } from '../lib/photo'
@@ -305,9 +305,11 @@ function Account({ onClose, onToast, onDelete, onInvite }: { onClose: () => void
     try {
       if (enabled) {
         await disablePush()
+        if (user) rememberPush(user.id, false)
         setEnabled(false)
       } else {
         await enablePush()
+        if (user) rememberPush(user.id, true) // so signing out and back in keeps them on
         setEnabled(true)
         onToast('Notifications on. You’ll hear about new messages and friends’ wins.')
       }

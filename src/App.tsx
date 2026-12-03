@@ -17,6 +17,7 @@ import { ChatPage } from './components/ChatPage'
 import { AboutPage } from './components/AboutPage'
 import { cleanCode, useUnread } from './lib/chat'
 import { clearInvite, pendingInvite, rememberInvite } from './lib/share'
+import { resumePush } from './lib/push'
 import type { ShareKind } from './components/ShareSheet'
 
 // The QR library is only needed once someone opens the share sheet.
@@ -36,6 +37,13 @@ function loadView(): View {
 export default function App() {
   const { user } = useAuth()
   const { habits, loading, error, clearError, addHabit, toggle, removeHabit } = useHabits(user)
+
+  // Signing out turns this device's notifications off; signing back in turns them on
+  // again if they were on before (remembered per account, see lib/push.ts).
+  const userId = user?.id
+  useEffect(() => {
+    if (userId) void resumePush(userId)
+  }, [userId])
   const [adding, setAdding] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const dismissToast = useCallback(() => setToast(null), [])

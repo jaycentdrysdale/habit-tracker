@@ -55,6 +55,11 @@ export async function enablePush(): Promise<void> {
       'Notifications weren’t allowed. If no prompt appeared, look for a bell icon in the address bar and choose Allow, ' +
         'then try again. Private or incognito windows can’t get notifications.',
     )
+  await subscribeDevice()
+}
+
+/** Subscribes this device (permission already granted) and tells the server who it belongs to. */
+async function subscribeDevice(): Promise<void> {
   const reg = await registration()
   if (!reg) throw new Error('Notifications need the installed app. Open Streakly from your home screen (or the production build).')
 
@@ -70,6 +75,50 @@ export async function enablePush(): Promise<void> {
   }
   sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(publicKey) })
   await api('push/subscribe', { body: { subscription: sub.toJSON() } })
+}
+
+/* ---------------- Remembering the choice ----------------
+ * Signing out unsubscribes this device, so it stops getting the account's
+ * notifications. The choice itself is remembered here, per account, so signing
+ * back in turns them on again without asking.
+ */
+const prefKey = (userId: string) => `streakly:push:${userId}`
+
+export function rememberPush(userId: string, on: boolean) {
+  try {
+    if (on) localStorage.setItem(prefKey(userId), '1')
+    else localStorage.removeItem(prefKey(userId))
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+const wantsPush = (userId: string) => {
+  try {
+    return localStorage.getItem(prefKey(userId)) === '1'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Called when someone is signed in (after signing in, and each time the app opens).
+ * If they had notifications on for this device, subscribe it again. Silent: the
+ * browser already allowed notifications, so there's no prompt. Returns true when on.
+ */
+export async function resumePush(userId: string): Promise<boolean> {
+  if (pushSupport() !== 'supported' || Notification.permission !== 'granted') return false
+  try {
+    if (!wantsPush(userId)) {
+      // Turned on before this was remembered: adopt what the device is already doing.
+      if (!(await isPushEnabled())) return false
+      rememberPush(userId, true)
+    }
+    await subscribeDevice()
+    return true
+  } catch {
+    return false // e.g. offline; tried again next time the app opens
+  }
 }
 
 export async function disablePush(): Promise<void> {

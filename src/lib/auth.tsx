@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { api } from './api'
 import type { Habit } from '../types'
 import { blobToBase64 } from './photo'
+import { rememberPush } from './push'
 
 export interface User {
   id: string
@@ -99,6 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Check the password first so a typo doesn't switch notifications off.
         await api('auth/delete', { body: { password } })
         await beforeSignOut?.().catch(() => undefined) // the server already removed the subscription; this tidies the browser
+        if (user) rememberPush(user.id, false)
         try {
           if (user) localStorage.removeItem(`streakly:habits:user:${user.id}`)
         } catch {
