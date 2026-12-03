@@ -7,7 +7,7 @@ import { cleanCode } from './chat'
  * Vercel site, even when the app is running on your computer. To change it, set
  * VITE_PUBLIC_URL (in .env.local, or in Vercel's environment variables) and rebuild.
  */
-export const PUBLIC_URL = ((import.meta.env.VITE_PUBLIC_URL as string | undefined)?.trim() || 'https://habit-tracker-drab-six-27.vercel.app').replace(/\/+$/, '')
+export const PUBLIC_URL = ((import.meta.env.VITE_PUBLIC_URL as string | undefined)?.trim() || 'https://streakly.us').replace(/\/+$/, '')
 
 /** The address people should open. */
 export const appUrl = () => `${PUBLIC_URL}/`

@@ -17,7 +17,7 @@ Vercel serverless functions + SQL Server behind it.
   also show an invite (account screen → *Invite a friend*, or *QR code* on the Chat tab) that opens a
   chat with them. Someone without an account sees "You're invited to chat", and the invite is remembered
   for a week through sign-up. The code is drawn in the browser (the `qrcode` package) and always
-  points at the public site (`VITE_PUBLIC_URL`, default https://habit-tracker-drab-six-27.vercel.app),
+  points at the public site (`VITE_PUBLIC_URL`, default https://streakly.us),
   even when the app runs on your computer.
 - **Delete account** from the account screen removes the account and all its data.
 - **Chat:** every account gets a 6-character chat code (letters A–Z except I, digits 2–9).
