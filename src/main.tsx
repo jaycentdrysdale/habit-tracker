@@ -7,6 +7,7 @@ import { AuthProvider, onBeforeSignOut } from './lib/auth'
 import { disablePush } from './lib/push'
 import { keepAppUpToDate } from './lib/appUpdates'
 import { followThemeAcrossTabs } from './lib/theme'
+import { hideSplash, splashFontsReady } from './lib/splash'
 import './styles.css'
 
 // Signing out stops this device getting notifications meant for that account.
@@ -16,8 +17,9 @@ keepAppUpToDate()
 // Light/dark chosen in another tab applies here too (the choice itself is applied in index.html).
 followThemeAcrossTabs()
 
-// Keep the boot screen up until the bundled fonts are ready (so text doesn't
-// visibly swap fonts mid-animation), but never longer than 700ms.
+// Draw the app once the bundled fonts are ready (so text doesn't visibly swap
+// fonts mid-animation), but never wait longer than 700ms. The splash screen
+// (index.html) covers the page meanwhile; src/lib/splash.ts decides when it goes.
 const fontsReady = Promise.race([
   Promise.all([
     document.fonts?.load('800 16px "Bricolage Grotesque Variable"'),
@@ -27,6 +29,7 @@ const fontsReady = Promise.race([
 ])
 
 fontsReady.finally(() => {
+  splashFontsReady()
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <AuthProvider>
@@ -34,4 +37,6 @@ fontsReady.finally(() => {
       </AuthProvider>
     </StrictMode>,
   )
+  // Wait for the first screen to be painted underneath before uncovering it.
+  requestAnimationFrame(() => requestAnimationFrame(hideSplash))
 })

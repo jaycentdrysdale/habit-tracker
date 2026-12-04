@@ -61,6 +61,8 @@ export default defineConfig(({ mode }) => {
         manifest: false, // we ship our own public/manifest.webmanifest
         workbox: {
           globPatterns: ['**/*.{html,js,css,woff2,png,svg,jpg,webp,webmanifest}'],
+          // iPhone startup pictures: iOS fetches the one it needs when the app is added to the home screen.
+          globIgnores: ['splash/**'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//], // never answer API calls with the cached page
           cleanupOutdatedCaches: true,

@@ -1,3 +1,5 @@
+import { quietNextStart } from './splash'
+
 /**
  * Makes new versions take over without the user having to reload twice.
  *
@@ -13,6 +15,7 @@ export function keepAppUpToDate() {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadOlderVersion || reloading) return
     reloading = true
+    quietNextStart() // the person already saw the splash when the app opened
     window.location.reload()
   })
 
