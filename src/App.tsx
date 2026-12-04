@@ -126,6 +126,13 @@ export default function App() {
     [view],
   )
 
+  // Signing out (or deleting the account) goes back to the Today view.
+  const wasSignedIn = useRef(!!userId)
+  useEffect(() => {
+    if (wasSignedIn.current && !userId) changeView('today')
+    wasSignedIn.current = !!userId
+  }, [userId, changeView])
+
   useEffect(() => {
     if (new URLSearchParams(location.search).has('chat')) history.replaceState(null, '', location.pathname)
   }, [chatLink])
