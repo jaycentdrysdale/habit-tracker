@@ -1,4 +1,17 @@
+import {
+  faArrowsRotate,
+  faCalendarWeek,
+  faChampagneGlasses,
+  faCircleCheck,
+  faComments,
+  faFire,
+  faWifi,
+} from '@fortawesome/free-solid-svg-icons'
+import { faLinkedin, faXTwitter } from '@fortawesome/free-brands-svg-icons'
+import { FaIcon } from './FaIcon'
+
 const TWITTER = 'https://twitter.com/jaycent'
+const LINKEDIN = 'https://www.linkedin.com/in/jaycent'
 
 /** The About tab: what Streakly is, privacy, the author and credits. */
 export function AboutPage({ onShare }: { onShare: () => void }) {
@@ -21,13 +34,13 @@ export function AboutPage({ onShare }: { onShare: () => void }) {
       <section className="chat-card about-card" aria-labelledby="about-features">
         <h2 id="about-features">What you can do</h2>
         <ul className="about-list">
-          <li><span aria-hidden>✅</span><span><strong>Track daily habits.</strong> Give each habit a name and an emoji, and tick it off with one tap.</span></li>
-          <li><span aria-hidden>🔥</span><span><strong>Keep your streaks.</strong> See how many days in a row you’ve kept each habit going.</span></li>
-          <li><span aria-hidden>📅</span><span><strong>See your week.</strong> The Week view shows your whole week at a glance, and you can fill in days you missed.</span></li>
-          <li><span aria-hidden>🔄</span><span><strong>Sync across devices.</strong> Create a free account and your habits follow you to every device.</span></li>
-          <li><span aria-hidden>🎉</span><span><strong>Celebrate together.</strong> Turn on notifications to hear when friends finish all their habits for the day.</span></li>
-          <li><span aria-hidden>💬</span><span><strong>Chat with friends.</strong> Share your chat code with people you choose, and message each other in the app.</span></li>
-          <li><span aria-hidden>📶</span><span><strong>Use it anywhere.</strong> Streakly works offline and adapts to light and dark mode.</span></li>
+          <li><span className="about-icon"><FaIcon icon={faCircleCheck} /></span><span><strong>Track daily habits.</strong> Give each habit a name and an emoji, and tick it off with one tap.</span></li>
+          <li><span className="about-icon"><FaIcon icon={faFire} /></span><span><strong>Keep your streaks.</strong> See how many days in a row you’ve kept each habit going.</span></li>
+          <li><span className="about-icon"><FaIcon icon={faCalendarWeek} /></span><span><strong>See your week.</strong> The Week view shows your whole week at a glance, and you can fill in days you missed.</span></li>
+          <li><span className="about-icon"><FaIcon icon={faArrowsRotate} /></span><span><strong>Sync across devices.</strong> Create a free account and your habits follow you to every device.</span></li>
+          <li><span className="about-icon"><FaIcon icon={faChampagneGlasses} /></span><span><strong>Celebrate together.</strong> Turn on notifications to hear when friends finish all their habits for the day.</span></li>
+          <li><span className="about-icon"><FaIcon icon={faComments} /></span><span><strong>Chat with friends.</strong> Share your chat code with people you choose, and message each other in the app.</span></li>
+          <li><span className="about-icon"><FaIcon icon={faWifi} /></span><span><strong>Use it anywhere.</strong> Streakly works offline and adapts to light and dark mode.</span></li>
         </ul>
       </section>
 
@@ -62,13 +75,18 @@ export function AboutPage({ onShare }: { onShare: () => void }) {
             Streakly was created by <strong>Jaycent Drysdale</strong>, a software developer based in Cumming, GA.
           </p>
         </div>
-        <a className="about-link" href={TWITTER} target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
-          </svg>
-          twitter.com/jaycent
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
+        <div className="about-links">
+          <a className="about-link" href={LINKEDIN} target="_blank" rel="noopener noreferrer">
+            <FaIcon icon={faLinkedin} />
+            linkedin.com/in/jaycent
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          <a className="about-link" href={TWITTER} target="_blank" rel="noopener noreferrer">
+            <FaIcon icon={faXTwitter} />
+            twitter.com/jaycent
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        </div>
       </section>
 
       <section className="chat-card about-card" aria-labelledby="about-built">
