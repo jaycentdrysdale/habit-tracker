@@ -1326,7 +1326,6 @@ button {
 
 /* Signed out */
 .chat-signin { text-align: center; padding: 36px 24px 28px; }
-.chat-signin__icon { font-size: 44px; display: block; margin-bottom: 8px; }
 .chat-signin h2 { font-size: 24px; }
 .chat-signin p { color: var(--muted); max-width: 340px; margin: 10px auto 22px; line-height: 1.5; }
 
@@ -1657,3 +1656,22 @@ button {
 .code-card__actions { flex-wrap: wrap; }
 .chat-signin .link-btn { display: block; margin: 8px auto 0; }
 .about-share .btn-cta { margin-top: 16px; }
+
+/* ---------- Font Awesome icons in place of emoji ---------- */
+.inline-icon { display: inline-block; vertical-align: -0.125em; }
+.wave { display: inline-block; color: #f5a623; transform-origin: 70% 90%; }
+h1 .wave { width: 0.85em; height: 0.85em; vertical-align: -0.05em; margin-left: 0.1em; }
+@media (prefers-reduced-motion: no-preference) {
+  .wave { animation: wave 1.6s ease-in-out 0.4s 2; }
+}
+@keyframes wave { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(16deg); } 20%, 40% { transform: rotate(-8deg); } }
+.flame.fa-icon { display: inline-block; width: 0.9em; height: 0.9em; vertical-align: -0.1em; color: #f26b35; }
+.ring__label .fa-icon { width: 0.95em; height: 0.95em; color: var(--brand-text); }
+.orbit__main .fa-icon { width: 46px; height: 46px; color: color-mix(in srgb, #3dbb7f 75%, var(--ink)); }
+.orbit__sat .fa-icon { width: 22px; height: 22px; color: color-mix(in srgb, var(--c) 78%, var(--ink)); }
+.chat-signin__icon { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 12px; border-radius: 22px;
+  background: color-mix(in srgb, var(--brand-text) 12%, transparent); color: var(--brand-text); }
+.chat-signin__icon .fa-icon { width: 34px; height: 34px; }
+.chat-signin__icon .wave { color: inherit; }
+.toast--icon { display: flex; align-items: center; gap: 10px; }
+.toast__icon { flex-shrink: 0; width: 18px; height: 18px; color: color-mix(in srgb, #f26b35 65%, currentColor); }

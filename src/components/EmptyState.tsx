@@ -1,3 +1,5 @@
+import { faBook, faDroplet, faSeedling, faSpa } from '@fortawesome/free-solid-svg-icons'
+import { FaIcon } from './FaIcon'
 import type { CSSProperties } from 'react'
 
 export const SUGGESTIONS = [
@@ -34,10 +36,10 @@ export function EmptyState({ variant, onAdd, onQuickAdd }: Props) {
   return (
     <section className="empty">
       <div className="orbit" aria-hidden>
-        <span className="orbit__main">🌱</span>
-        <span className="orbit__sat orbit__sat--1">💧</span>
-        <span className="orbit__sat orbit__sat--2">📚</span>
-        <span className="orbit__sat orbit__sat--3">🧘</span>
+        <span className="orbit__main"><FaIcon icon={faSeedling} /></span>
+        <span className="orbit__sat orbit__sat--1"><FaIcon icon={faDroplet} /></span>
+        <span className="orbit__sat orbit__sat--2"><FaIcon icon={faBook} /></span>
+        <span className="orbit__sat orbit__sat--3"><FaIcon icon={faSpa} /></span>
         <span className="orbit__spark orbit__spark--1" />
         <span className="orbit__spark orbit__spark--2" />
         <span className="orbit__spark orbit__spark--3" />

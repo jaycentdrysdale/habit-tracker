@@ -113,7 +113,7 @@ export async function send(req: Req, res: Res) {
   // Tell the recipient on every device they turned notifications on for.
   const senderCode = await ensureChatCode(user.id)
   await notifyUser(partner.userId, {
-    title: `💬 ${user.displayName}`,
+    title: user.displayName,
     body: preview(text),
     tag: `chat-${senderCode}`,
     renotify: true,

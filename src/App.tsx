@@ -12,7 +12,9 @@ import { TopProgress } from './components/TopProgress'
 import { greeting } from './lib/messages'
 import { useAuth } from './lib/auth'
 import { AccountSheet, type AccountMode } from './components/AccountSheet'
-import { Toast } from './components/Toast'
+import { Toast, type ToastMessage } from './components/Toast'
+import { FaIcon } from './components/FaIcon'
+import { faHand } from '@fortawesome/free-solid-svg-icons'
 import { ChatPage } from './components/ChatPage'
 import { AboutPage } from './components/AboutPage'
 import { cleanCode, useUnread } from './lib/chat'
@@ -45,7 +47,7 @@ export default function App() {
     if (userId) void resumePush(userId)
   }, [userId])
   const [adding, setAdding] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<ToastMessage | null>(null)
   const dismissToast = useCallback(() => setToast(null), [])
 
   // Password-reset links arrive as /?reset=<token>; open the reset form and tidy the URL.
@@ -84,7 +86,7 @@ export default function App() {
     }
     if (unread.latest && latestId > baseline.current) {
       baseline.current = latestId
-      if (openThread !== unread.latest.code) setToast(`💬 ${unread.latest.displayName}: ${unread.latest.body}`)
+      if (openThread !== unread.latest.code) setToast({ icon: 'message', text: `${unread.latest.displayName}: ${unread.latest.body}` })
     }
   }, [unread.loaded, unread.latest, openThread])
 
@@ -98,8 +100,8 @@ export default function App() {
 
   const onToggle = async (id: string, day?: string) => {
     const r = await toggle(id, day)
-    if (r?.notified) setToast(`🎉 Day complete! ${r.notified} friend${r.notified === 1 ? '' : 's'} got the news.`)
-    else if (r?.notified === 0) setToast('🎉 Day complete! No friends have notifications on yet.')
+    if (r?.notified) setToast({ icon: 'celebrate', text: `Day complete! ${r.notified} friend${r.notified === 1 ? '' : 's'} got the news.` })
+    else if (r?.notified === 0) setToast({ icon: 'celebrate', text: 'Day complete! No friends have notifications on yet.' })
   }
   const [progressRun, setProgressRun] = useState(0)
   const showProgress = () => setProgressRun((n) => n + 1)
@@ -187,7 +189,11 @@ export default function App() {
       : view === 'today'
       ? {
           eyebrow: greeting(),
-          title: empty ? 'Welcome 👋' : allDone ? 'All done. Nice work.' : 'Today',
+          title: empty ? (
+            <>
+              Welcome <FaIcon icon={faHand} className="wave" />
+            </>
+          ) : allDone ? 'All done. Nice work.' : 'Today',
           subtitle: empty ? 'Small daily wins add up. Let’s set up your first one.' : `${doneToday} of ${habits.length} ${habits.length === 1 ? 'habit' : 'habits'} complete`,
           value: habits.length ? doneToday / habits.length : 0,
           celebrate: allDone,

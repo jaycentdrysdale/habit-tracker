@@ -6,6 +6,8 @@ import {
   type ChatMessage, type Conversation, type Partner,
 } from '../lib/chat'
 import { Avatar } from './Avatar'
+import { FaIcon } from './FaIcon'
+import { faComments, faHand } from '@fortawesome/free-solid-svg-icons'
 
 interface Props {
   user: User | null
@@ -42,7 +44,7 @@ export function ChatPage({ user, openCode, onOpened, onSignIn, onSignUp, onInvit
   if (!user && openCode)
     return (
       <section className="chat-card chat-signin">
-        <span className="chat-signin__icon" aria-hidden>👋</span>
+        <span className="chat-signin__icon"><FaIcon icon={faHand} className="wave" /></span>
         <h2>You’re invited to chat</h2>
         <p>
           A friend shared their Streakly code (<strong>{prettyCode(openCode)}</strong>). Create a free account and their
@@ -56,7 +58,7 @@ export function ChatPage({ user, openCode, onOpened, onSignIn, onSignUp, onInvit
   if (!user)
     return (
       <section className="chat-card chat-signin">
-        <span className="chat-signin__icon" aria-hidden>💬</span>
+        <span className="chat-signin__icon"><FaIcon icon={faComments} /></span>
         <h2>Message your friends</h2>
         <p>Sign in to get your own chat code. Share it with people you choose, and they can message you here.</p>
         <button type="button" className="btn-cta" onClick={onSignIn}>Sign in to chat</button>
@@ -314,7 +316,7 @@ function Thread({ partner: initial, onBack, onToast, onRead }: { partner: Partne
         {messages === null ? (
           <p className="thread__empty">Loading…</p>
         ) : messages.length === 0 ? (
-          <p className="thread__empty">Say hi to {partner.displayName} 👋</p>
+          <p className="thread__empty">Say hi to {partner.displayName} <FaIcon icon={faHand} className="inline-icon wave" /></p>
         ) : (
           messages.map((m, i) => {
             // Their photo sits beside the last message in each run of theirs (like most messaging apps).

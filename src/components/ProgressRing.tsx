@@ -1,3 +1,5 @@
+import { faChampagneGlasses } from '@fortawesome/free-solid-svg-icons'
+import { FaIcon } from './FaIcon'
 interface Props {
   value: number // 0..1
   celebrate?: boolean
@@ -34,7 +36,16 @@ export function ProgressRing({ value, celebrate }: Props) {
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </svg>
-      <span className="ring__label">{celebrate ? '🎉' : `${pct}%`}</span>
+      <span className="ring__label">
+        {celebrate ? (
+          <>
+            <FaIcon icon={faChampagneGlasses} />
+            <span className="sr-only">All done</span>
+          </>
+        ) : (
+          `${pct}%`
+        )}
+      </span>
     </div>
   )
 }

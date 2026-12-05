@@ -1,4 +1,6 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { faFire } from '@fortawesome/free-solid-svg-icons'
+import { FaIcon } from './FaIcon'
 import type { Habit } from '../types'
 import { todayKey } from '../lib/dates'
 import { currentStreak } from '../lib/streaks'
@@ -78,9 +80,7 @@ export function HabitCard({ habit, index = 0, onToggle, onRemove }: Props) {
         <p className="habit__streak">
           {streak > 0 ? (
             <>
-              <span className="flame" aria-hidden>
-                🔥
-              </span>{' '}
+              <FaIcon icon={faFire} className="flame" />{' '}
               <span className="streak-num">{streak}</span> day{streak === 1 ? '' : 's'}
               <span className="sr-only"> streak</span>
             </>

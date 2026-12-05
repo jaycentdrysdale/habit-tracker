@@ -69,7 +69,7 @@ export async function broadcastDayComplete(user: User, day: string): Promise<num
   const subs = await store.listPushSubscriptionsExcept(user.id)
   const delivered = await deliver(subs, {
     title: 'Streakly',
-    body: `🎉 ${user.displayName} finished all their habits today!`,
+    body: `${user.displayName} finished all their habits today!`,
     tag: `day-done-${user.id}-${day}`,
     url: '/',
   })
