@@ -1,4 +1,6 @@
 import type { CSSProperties } from 'react'
+import { habitIcon } from '../lib/habitIcons'
+import { FaIcon } from './FaIcon'
 import type { Habit } from '../types'
 import { toKey, todayKey, weekDays } from '../lib/dates'
 
@@ -37,7 +39,7 @@ export function WeekGrid({ habits, onToggle }: Props) {
       {habits.map((h) => (
         <div key={h.id} className="week__row" role="row" style={{ '--accent': h.color } as CSSProperties}>
           <span role="rowheader" className="week__name" title={h.name}>
-            <span aria-hidden>{h.emoji}</span>
+            <FaIcon icon={habitIcon(h.emoji)} />
             <span className="sr-only">{h.name}</span>
           </span>
           {days.map((d) => {

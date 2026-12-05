@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-
-const EMOJIS = ['💧', '📚', '🚶', '🏃', '🧘', '💪', '🥗', '😴', '✍️', '🎸', '🧠', '🌱', '☀️', '🦷', '💊', '📵']
+import { DEFAULT_HABIT_ICON, HABIT_ICONS, habitIcon } from '../lib/habitIcons'
+import { FaIcon } from './FaIcon'
 
 interface Props {
-  onAdd: (name: string, emoji: string) => void
+  /** `icon` is the icon's name, e.g. "droplet" (see lib/habitIcons.ts). */
+  onAdd: (name: string, icon: string) => void
   onClose: () => void
 }
 
 export function AddHabitSheet({ onAdd, onClose }: Props) {
   const [name, setName] = useState('')
-  const [emoji, setEmoji] = useState(EMOJIS[0])
+  const [icon, setIcon] = useState(DEFAULT_HABIT_ICON)
   const inputRef = useRef<HTMLInputElement>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
 
@@ -54,12 +55,12 @@ export function AddHabitSheet({ onAdd, onClose }: Props) {
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            if (name.trim()) onAdd(name, emoji)
+            if (name.trim()) onAdd(name, icon)
           }}
         >
           <h2 id="new-habit-title">New habit</h2>
           <div className="sheet__preview">
-            <span aria-hidden>{emoji}</span>
+            <span className="sheet__icon"><FaIcon icon={habitIcon(icon)} /></span>
             <label htmlFor="habit-name" className="sr-only">
               Habit name
             </label>
@@ -74,17 +75,19 @@ export function AddHabitSheet({ onAdd, onClose }: Props) {
               enterKeyHint="done"
             />
           </div>
-          <div className="emoji-grid" role="radiogroup" aria-label="Pick an emoji">
-            {EMOJIS.map((e) => (
+          <div className="emoji-grid icon-grid" role="radiogroup" aria-label="Pick an icon">
+            {HABIT_ICONS.map((i) => (
               <button
                 type="button"
-                key={e}
+                key={i.key}
                 role="radio"
-                aria-checked={e === emoji}
-                className={e === emoji ? 'is-picked' : ''}
-                onClick={() => setEmoji(e)}
+                aria-checked={i.key === icon}
+                aria-label={i.label}
+                title={i.label}
+                className={i.key === icon ? 'is-picked' : ''}
+                onClick={() => setIcon(i.key)}
               >
-                {e}
+                <FaIcon icon={i.icon} />
               </button>
             ))}
           </div>

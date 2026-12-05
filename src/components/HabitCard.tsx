@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { faFire } from '@fortawesome/free-solid-svg-icons'
 import { FaIcon } from './FaIcon'
+import { habitIcon } from '../lib/habitIcons'
 import type { Habit } from '../types'
 import { todayKey } from '../lib/dates'
 import { currentStreak } from '../lib/streaks'
@@ -73,7 +74,7 @@ export function HabitCard({ habit, index = 0, onToggle, onRemove }: Props) {
       onContextMenu={(e) => e.preventDefault()}
     >
       <span className="habit__emoji" aria-hidden>
-        {habit.emoji}
+        <FaIcon icon={habitIcon(habit.emoji)} />
       </span>
       <div className="habit__body">
         <h2 className="habit__name">{habit.name}</h2>

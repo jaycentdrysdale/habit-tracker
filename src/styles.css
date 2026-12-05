@@ -1675,3 +1675,16 @@ h1 .wave { width: 0.85em; height: 0.85em; vertical-align: -0.05em; margin-left: 
 .chat-signin__icon .wave { color: inherit; }
 .toast--icon { display: flex; align-items: center; gap: 10px; }
 .toast__icon { flex-shrink: 0; width: 18px; height: 18px; color: color-mix(in srgb, #f26b35 65%, currentColor); }
+
+/* ---------- Habit icons (Font Awesome) ---------- */
+.habit__emoji .fa-icon { width: 34px; height: 34px; color: color-mix(in srgb, var(--accent) 72%, var(--ink)); }
+.sheet__icon { display: grid; place-items: center; width: 48px; height: 48px; flex-shrink: 0; border-radius: 14px;
+  background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--brand-text); }
+.sheet__preview span.sheet__icon { font-size: inherit; }
+.sheet__icon .fa-icon { width: 26px; height: 26px; }
+.icon-grid button { display: grid; place-items: center; color: var(--muted); }
+.icon-grid button .fa-icon { width: 22px; height: 22px; }
+.icon-grid .is-picked { color: var(--brand-text); }
+.week__name .fa-icon { margin: 0 auto; width: 20px; height: 20px; color: color-mix(in srgb, var(--accent) 72%, var(--ink)); }
+.chip-icon { width: 18px; height: 18px; flex-shrink: 0; color: color-mix(in srgb, var(--c, var(--brand-text)) 75%, var(--ink)); }
+@media (max-width: 480px) { .habit__emoji .fa-icon { width: 29px; height: 29px; } }

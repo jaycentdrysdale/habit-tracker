@@ -16,9 +16,9 @@ function seed(): Habit[] {
   const days = (offsets: number[]) => offsets.map((o) => toKey(addDays(t, -o)))
   const created = toKey(addDays(t, -14))
   return [
-    { id: crypto.randomUUID(), name: 'Drink water', emoji: '💧', color: PALETTE[3], createdAt: created, completions: days([1, 2, 3, 4, 5, 6, 8]) },
-    { id: crypto.randomUUID(), name: 'Read 20 pages', emoji: '📚', color: PALETTE[4], createdAt: created, completions: days([0, 1, 2, 4, 5]) },
-    { id: crypto.randomUUID(), name: 'Morning walk', emoji: '🚶', color: PALETTE[2], createdAt: created, completions: days([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) },
+    { id: crypto.randomUUID(), name: 'Drink water', emoji: 'droplet', color: PALETTE[3], createdAt: created, completions: days([1, 2, 3, 4, 5, 6, 8]) },
+    { id: crypto.randomUUID(), name: 'Read 20 pages', emoji: 'book', color: PALETTE[4], createdAt: created, completions: days([0, 1, 2, 4, 5]) },
+    { id: crypto.randomUUID(), name: 'Morning walk', emoji: 'person-walking', color: PALETTE[2], createdAt: created, completions: days([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) },
   ]
 }
 

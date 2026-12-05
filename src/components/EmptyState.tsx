@@ -1,12 +1,13 @@
 import { faBook, faDroplet, faSeedling, faSpa } from '@fortawesome/free-solid-svg-icons'
 import { FaIcon } from './FaIcon'
+import { habitIcon } from '../lib/habitIcons'
 import type { CSSProperties } from 'react'
 
 export const SUGGESTIONS = [
-  { emoji: '💧', name: 'Drink water', color: '#2b9be0' },
-  { emoji: '📚', name: 'Read 10 pages', color: '#8a63f0' },
-  { emoji: '🧘', name: 'Meditate', color: '#ec5486' },
-  { emoji: '🚶', name: 'Go for a walk', color: '#2fae73' },
+  { emoji: 'droplet', name: 'Drink water', color: '#2b9be0' },
+  { emoji: 'book', name: 'Read 10 pages', color: '#8a63f0' },
+  { emoji: 'spa', name: 'Meditate', color: '#ec5486' },
+  { emoji: 'person-walking', name: 'Go for a walk', color: '#2fae73' },
 ]
 
 interface Props {
@@ -64,10 +65,10 @@ export function EmptyState({ variant, onAdd, onQuickAdd }: Props) {
             <button
               key={s.name}
               className="chip"
-              style={{ '--i': i } as CSSProperties}
+              style={{ '--i': i, '--c': s.color } as CSSProperties}
               onClick={() => onQuickAdd(s.name, s.emoji, s.color)}
             >
-              <span aria-hidden>{s.emoji}</span> {s.name}
+              <FaIcon icon={habitIcon(s.emoji)} className="chip-icon" /> {s.name}
             </button>
           ))}
         </div>
