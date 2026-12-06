@@ -43,10 +43,10 @@ async function qrImage(text: string, caption: string): Promise<Blob> {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (modules.get(y, x)) g.fillRect(x0 + x * cell, pad + y * cell, cell, cell)
   await document.fonts?.ready
   g.textAlign = 'center'
-  g.font = "700 64px 'Bricolage Grotesque Variable', system-ui, sans-serif"
+  g.font = "800 64px 'Plus Jakarta Sans Variable', system-ui, sans-serif"
   g.fillText('Streakly', W / 2, pad + side + 110)
   g.fillStyle = '#6d5f50'
-  g.font = "500 36px 'Inter Variable', system-ui, sans-serif"
+  g.font = "500 36px 'Plus Jakarta Sans Variable', system-ui, sans-serif"
   g.fillText(caption, W / 2, pad + side + 170)
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('No image'))), 'image/png'))
 }

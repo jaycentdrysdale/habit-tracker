@@ -92,8 +92,8 @@ export function AboutPage({ onShare }: { onShare: () => void }) {
       <section className="chat-card about-card" aria-labelledby="about-built">
         <h2 id="about-built">Built with</h2>
         <p>
-          React, TypeScript and Vite, hosted on Vercel with Azure SQL. The fonts are Inter and Bricolage Grotesque, both
-          open-source.
+          React, TypeScript and Vite, hosted on Vercel with Azure SQL. The font is Plus Jakarta Sans,
+          which is open-source.
         </p>
         <p>Built with help from Claude, an AI assistant by Anthropic.</p>
       </section>

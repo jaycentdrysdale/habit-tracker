@@ -1,7 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/inter'
-import '@fontsource-variable/bricolage-grotesque'
+import '@fontsource-variable/plus-jakarta-sans'
 import App from './App'
 import { AuthProvider, onBeforeSignOut } from './lib/auth'
 import { disablePush } from './lib/push'
@@ -22,8 +21,8 @@ followThemeAcrossTabs()
 // (index.html) covers the page meanwhile; src/lib/splash.ts decides when it goes.
 const fontsReady = Promise.race([
   Promise.all([
-    document.fonts?.load('800 16px "Bricolage Grotesque Variable"'),
-    document.fonts?.load('400 16px "Inter Variable"'),
+    document.fonts?.load('800 16px "Plus Jakarta Sans Variable"'),
+    document.fonts?.load('400 16px "Plus Jakarta Sans Variable"'),
   ]),
   new Promise((r) => setTimeout(r, 700)),
 ])

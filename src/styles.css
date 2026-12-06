@@ -86,13 +86,13 @@ body {
   min-height: 100dvh;
   background: var(--bg-grad) fixed, var(--bg);
   color: var(--ink);
-  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 button { font: inherit; color: inherit; cursor: pointer; }
 
-h1, h2, h3 { font-family: 'Bricolage Grotesque Variable', 'Inter Variable', sans-serif; margin: 0; }
+h1, h2, h3 { font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif; margin: 0; }
 
 .app {
   position: relative;
@@ -137,7 +137,7 @@ h1, h2, h3 { font-family: 'Bricolage Grotesque Variable', 'Inter Variable', sans
 }
 .brand__mark svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .brand__name {
-  font-family: 'Bricolage Grotesque Variable', sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -253,7 +253,7 @@ h1, h2, h3 { font-family: 'Bricolage Grotesque Variable', 'Inter Variable', sans
 .ring__label {
   position: absolute; inset: 0;
   display: grid; place-items: center;
-  font-family: 'Bricolage Grotesque Variable', sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   font-weight: 800; font-size: 20px;
 }
 .ring--done { animation: ring-cheer 700ms var(--ease-spring); }
@@ -1045,7 +1045,7 @@ button {
   border-radius: 50%;
   background: var(--cta-grad);
   color: #fff;
-  font-family: 'Bricolage Grotesque Variable', sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   font-weight: 800;
   font-size: 15px;
   box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--brand) 70%, transparent);
@@ -1356,7 +1356,7 @@ button {
 @media (hover: hover) { .btn-soft:hover:not(:disabled) { background: var(--surface-hi); } }
 
 /* Start a chat */
-.start-chat__label { display: block; font-family: 'Bricolage Grotesque Variable', sans-serif; font-size: 18px; font-weight: 800; }
+.start-chat__label { display: block; font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif; font-size: 18px; font-weight: 800; }
 .start-chat__hint { margin: 4px 0 12px; color: var(--muted); font-size: 14px; }
 .start-chat__row { display: flex; gap: 10px; }
 .code-input {
